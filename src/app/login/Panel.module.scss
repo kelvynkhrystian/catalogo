@@ -119,9 +119,8 @@
   justify-content: space-between;
   height: 72px;
   padding: 0 14px;
-  background: #fffffffa;
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid #e5e5e5;
+  background: var(--red);
+  color: white;
   button,
   a {
     display: flex;
@@ -130,10 +129,10 @@
     gap: 8px;
     min-width: 42px;
     height: 42px;
-    border: 1px solid #e8e8e8;
+    border: 1px solid #ffffff70;
     border-radius: 12px;
   }
-  span {
+  a span {
     display: none;
   }
 }
@@ -147,12 +146,43 @@
   }
   .top {
     padding: 0 32px;
-    span {
+    justify-content: flex-end;
+    a span {
       display: block;
     }
     a {
       padding: 0 14px;
       font-size: 14px;
     }
+  }
+}
+
+.title {
+  background: var(--red);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: min(49%, 184px);
+  :global(.logo) {
+    display: block;
+    width: 100%;
+    background: center/contain no-repeat;
+    mix-blend-mode: screen;
+    filter: grayscale(1) contrast(2);
+  }
+  :global(.custom) {
+    height: 30px;
+    filter: none;
+    mix-blend-mode: normal;
+  }
+  strong {
+    color: var(--red);
+    font-size: 16px;
+    line-height: 1.2;
+    -webkit-text-stroke: 3px white;
+    paint-order: stroke fill;
   }
 }

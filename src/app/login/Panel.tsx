@@ -95,7 +95,10 @@ export default function Panel({
         >
           <Menu size={22} />
         </button>
-        <strong>{pages.find(([key]) => key === tab)?.[1]}</strong>
+        <div className={css.title}>
+          <Logo src={logo} />
+          <strong>{pages.find(([key]) => key === tab)?.[1]}</strong>
+        </div>
         <Link href="/" aria-label="Ver loja">
           <Store size={20} />
           <span>Ver loja</span>
