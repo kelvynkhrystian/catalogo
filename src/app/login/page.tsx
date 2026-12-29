@@ -1,13 +1,7 @@
+import Login from "./Login";
 import Link from "next/link";
 import { db, store } from "../../db";
-import {
-  authorized,
-  login,
-  logout,
-  settings,
-  product,
-  status,
-} from "./actions";
+import { authorized, logout, settings, product, status } from "./actions";
 import styles from "./admin.module.scss";
 import { money } from "../../shop";
 import type { Product } from "@prisma/client";
@@ -126,34 +120,10 @@ export default async function Admin({
   }>;
 }) {
   const { tab = "pedidos", erro, ok, page } = await searchParams;
-  if (!(await authorized()))
-    return (
-      <main className={styles.admin}>
-        <section style={{ maxWidth: 420, margin: "12vh auto" }}>
-          <h1>Ari das Havaianas</h1>
-          <p>Área administrativa</p>
-          <form action={login} style={{ gridTemplateColumns: "1fr" }}>
-            <label>
-              Senha
-              <input
-                name="password"
-                required
-                type="password"
-                autoComplete="current-password"
-              />
-            </label>
-            {erro && (
-              <p role="alert">
-                Acesso negado. Verifique a senha ou aguarde um minuto.
-              </p>
-            )}
-            <button>Entrar</button>
-          </form>
-          <Link href="/">Voltar à loja</Link>
-        </section>
-      </main>
-    );
   const s = await store();
+  if (!(await authorized()))
+    return <Login logo={s.logo} error={erro === "acesso"} />;
+
   const n = Math.min(10000, Math.max(1, parseInt(page || "1") || 1));
   const orders =
     tab === "pedidos"
@@ -182,7 +152,7 @@ export default async function Admin({
         ].map(([k, label, Icon]) => (
           <Link
             key={String(k)}
-            href={"/admin?tab=" + k}
+            href={"/login?tab=" + k}
             aria-current={tab === k}
           >
             <Icon size={18} /> {String(label)}
@@ -304,9 +274,9 @@ export default async function Admin({
               </form>
             </details>
           ))}
-          {n > 1 && <Link href={"/admin?page=" + (n - 1)}>Anteriores </Link>}
+          {n > 1 && <Link href={"/login?page=" + (n - 1)}>Anteriores </Link>}
           {orders.length > 20 && (
-            <Link href={"/admin?page=" + (n + 1)}>Próximos</Link>
+            <Link href={"/login?page=" + (n + 1)}>Próximos</Link>
           )}
         </section>
       )}

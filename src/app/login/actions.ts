@@ -18,7 +18,7 @@ export async function authorized() {
   return !!session && session.expires > new Date();
 }
 async function guard() {
-  if (!(await authorized())) redirect("/admin");
+  if (!(await authorized())) redirect("/login");
 }
 export async function login(form: FormData) {
   while (attempts.length && attempts[0] < Date.now() - 60000) attempts.shift();
@@ -31,7 +31,7 @@ export async function login(form: FormData) {
   ) {
     if (attempts.length < 10) attempts.push(Date.now());
     log("acesso.negado");
-    redirect("/admin?erro=acesso");
+    redirect("/login?erro=acesso");
   }
   const token = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + 8 * 3600000);
@@ -47,7 +47,7 @@ export async function login(form: FormData) {
     expires,
   });
   log("acesso.autorizado");
-  redirect("/admin");
+  redirect("/login");
 }
 export async function logout() {
   const jar = await cookies();
@@ -55,7 +55,7 @@ export async function logout() {
     where: { hash: digest(jar.get(key)?.value || "").toString("hex") },
   });
   jar.delete(key);
-  redirect("/admin");
+  redirect("/login");
 }
 async function upload(form: FormData, name: string) {
   const file = form.get(name);
@@ -85,7 +85,7 @@ function finish(tab: string, ok = true): never {
     revalidatePath("/", "layout");
     log("admin." + tab + ".salvo");
   }
-  redirect("/admin?tab=" + tab + (ok ? "&ok=1" : "&erro=dados"));
+  redirect("/login?tab=" + tab + (ok ? "&ok=1" : "&erro=dados"));
 }
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 export async function settings(f: FormData) {

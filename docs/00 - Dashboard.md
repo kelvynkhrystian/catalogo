@@ -1,6 +1,6 @@
 # Dashboard
 
-**Ari das Havaianas** • [Vitrine local](http://127.0.0.1:3002/) • [Admin](http://127.0.0.1:3002/admin)
+**Ari das Havaianas** • [Vitrine local](http://127.0.0.1:3002/) • [Admin](http://127.0.0.1:3002/login)
 
 - [x] Catálogo responsivo, filtros e sacola
 - [x] Registro do pedido, imagem e conversa no WhatsApp

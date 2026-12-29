@@ -77,9 +77,11 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
   }
 });
 test("painel privado e aparência", async ({ page }) => {
-  await page.goto("/admin?tab=configuracoes");
+  await page.goto("/login?tab=configuracoes");
   await expect(page.getByText("Salvar configurações")).toHaveCount(0);
-  await page.getByLabel("Senha").fill(process.env.ADMIN_PASSWORD!);
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill(process.env.ADMIN_PASSWORD!);
   await page.getByText("Entrar").click();
   await page.getByText("Configurações").click();
   await expect(page.locator("input[type=file]")).toHaveCount(3);
@@ -91,15 +93,17 @@ test("painel privado e aparência", async ({ page }) => {
   await page.getByText("Produtos", { exact: true }).click();
   await expect(page.getByText("+ Novo produto")).toBeVisible();
   await page.getByText("Sair").click();
-  await expect(page.getByLabel("Senha")).toBeVisible();
+  await expect(page.getByLabel("Senha", { exact: true })).toBeVisible();
 });
 
 test("upload e publicação de produto temporário", async ({ page }) => {
   test.skip(!process.env.E2E_WRITE, "Somente em desenvolvimento");
   const code = "teste-" + Date.now();
   try {
-    await page.goto("/admin");
-    await page.getByLabel("Senha").fill(process.env.ADMIN_PASSWORD!);
+    await page.goto("/login");
+    await page
+      .getByLabel("Senha", { exact: true })
+      .fill(process.env.ADMIN_PASSWORD!);
     await page.getByText("Entrar").click();
     await page.getByText("Produtos", { exact: true }).click();
     await page.getByText("+ Novo produto").click();
