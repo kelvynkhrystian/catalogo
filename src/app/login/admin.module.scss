@@ -1,35 +1,10 @@
 .admin {
-  max-width: 980px;
-  margin: auto;
-  padding: 24px 14px;
-  header,
-  nav {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin: 12px 0 24px;
-  }
-  h1 {
-    margin-right: auto;
-    font-size: 26px;
-  }
-  section {
-    padding: clamp(16px, 4vw, 34px);
-    background: white;
-    box-shadow: 0 4px 18px #10243d10;
-    border-radius: 22px;
-  }
   form {
     display: grid;
     gap: 18px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
     margin: 20px 0;
-  }
-  header form {
-    display: block;
-    margin: 0;
   }
   form > h2,
   form > p {
@@ -40,14 +15,9 @@
     font-weight: 850;
     color: var(--red);
   }
-  nav a,
   button {
-    padding: 10px 16px;
-    border-radius: 24px;
-    background: white;
-  }
-  button,
-  nav a[aria-current="true"] {
+    padding: 12px 18px;
+    border-radius: 12px;
     background: var(--red);
     color: white;
   }
@@ -83,12 +53,182 @@
     form {
       grid-template-columns: 1fr;
     }
-    nav {
+  }
+}
+.shell {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: #f8f8f8;
+  color: #1b1b1e;
+  footer {
+    color: #65656b;
+    margin-top: auto;
+  }
+  @media (min-width: 1024px) {
+    padding-left: 256px;
+  }
+}
+.admin {
+  width: min(100%, 1260px);
+  margin: 0 auto;
+  padding: 24px clamp(14px, 3vw, 32px) 36px;
+  h1 {
+    font-size: clamp(24px, 3vw, 30px);
+    letter-spacing: -0.8px;
+    margin-bottom: 18px;
+  }
+  section,
+  article {
+    border: 1px solid #e6e6e6;
+    border-radius: 16px;
+    background: white;
+    padding: clamp(16px, 2vw, 24px);
+    min-width: 0;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 19px;
+    letter-spacing: -0.5px;
+    margin-bottom: 12px;
+    a {
+      display: flex;
+      align-items: center;
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+  }
+  input:not([type="checkbox"]),
+  select,
+  textarea {
+    display: block;
+    margin-top: 6px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    background: #fafafa;
+    padding: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+  input[type="color"] {
+    padding: 4px;
+  }
+  label,
+  summary {
+    font-size: 15px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  summary:hover {
+    color: var(--red);
+  }
+}
+.cards,
+.columns {
+  display: grid;
+  gap: 12px;
+}
+@mixin highlight {
+  background: linear-gradient(
+    125deg,
+    var(--red),
+    color-mix(in srgb, var(--red), black 16%)
+  );
+  color: white;
+  border-color: transparent;
+  svg {
+    background: #ffffff30;
+    color: white;
+  }
+}
+.cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 16px;
+  article {
+    display: grid;
+    gap: 5px;
+    padding: 13px;
+    align-content: space-between;
+    div {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
       gap: 4px;
     }
-    nav a {
-      font-size: 13px;
-      padding: 9px 6px;
+    svg {
+      background: #fff0ee;
+      color: var(--red);
+      padding: 6px;
+      border-radius: 11px;
+      flex-shrink: 0;
+    }
+    strong {
+      font-size: clamp(22px, 2.2vw, 30px);
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+      letter-spacing: -0.7px;
+    }
+    small {
+      font-size: 11px;
+      opacity: 0.84;
+    }
+    &:first-child {
+      @include highlight;
+    }
+    @media (max-width: 1023px) {
+      &:last-child {
+        @include highlight;
+      }
+    }
+  }
+}
+.admin .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 750;
+  font-size: 14px;
+  color: inherit;
+  padding: 14px 0;
+  border-top: 1px solid #eee;
+  :first-child {
+    color: var(--red);
+  }
+  :last-child {
+    margin-left: auto;
+  }
+}
+.admin a.row:hover {
+  color: var(--red);
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  color: #737378;
+  font-size: 14px;
+}
+@media (min-width: 1024px) {
+  .cards,
+  .columns {
+    gap: 16px;
+  }
+  .columns {
+    grid-template-columns: 3fr 2fr;
+  }
+  .cards {
+    grid-template-columns: repeat(4, 1fr);
+    article {
+      min-height: 128px;
+      padding: 16px;
+    }
+    article:nth-child(3) {
+      @include highlight;
     }
   }
 }

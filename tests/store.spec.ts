@@ -83,16 +83,20 @@ test("painel privado e aparência", async ({ page }) => {
     .getByLabel("Senha", { exact: true })
     .fill(process.env.ADMIN_PASSWORD!);
   await page.getByText("Entrar").click();
-  await page.getByText("Configurações").click();
+  await expect(page.getByText("Painel da loja")).toBeVisible();
+  await page.setViewportSize({ width: 379, height: 729 });
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("link", { name: "Configurações" }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator("input[type=file]")).toHaveCount(3);
   await expect(page.locator("input[type=color]")).toHaveCount(2);
   if (process.env.E2E_WRITE) {
     await page.getByText("Salvar configurações").click();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
   }
-  await page.getByText("Produtos", { exact: true }).click();
+  await page.getByRole("link", { name: "Produtos", exact: true }).click();
   await expect(page.getByText("+ Novo produto")).toBeVisible();
-  await page.getByText("Sair").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page.getByLabel("Senha", { exact: true })).toBeVisible();
 });
 
@@ -105,7 +109,7 @@ test("upload e publicação de produto temporário", async ({ page }) => {
       .getByLabel("Senha", { exact: true })
       .fill(process.env.ADMIN_PASSWORD!);
     await page.getByText("Entrar").click();
-    await page.getByText("Produtos", { exact: true }).click();
+    await page.getByRole("link", { name: "Produtos", exact: true }).click();
     await page.getByText("+ Novo produto").click();
     const editor = page.locator("details").first();
     for (const [k, v] of Object.entries({

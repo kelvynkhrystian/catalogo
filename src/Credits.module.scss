@@ -1,0 +1,14 @@
+small.credits {
+  display: block;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.8;
+  a {
+    font-size: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-weight: 850;
+  }
+}

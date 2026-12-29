@@ -1,11 +1,13 @@
 import Login from "./Login";
 import Link from "next/link";
 import { db, store } from "../../db";
-import { authorized, logout, settings, product, status } from "./actions";
+import { authorized, settings, product, status } from "./actions";
 import styles from "./admin.module.scss";
 import { money } from "../../shop";
 import type { Product } from "@prisma/client";
-import { ShoppingBag, Settings, Package, LogOut } from "lucide-react";
+import Panel from "./Panel";
+import Dashboard from "./Dashboard";
+import Credits from "../../Credits";
 function Editor({ p }: { p?: Product }) {
   return (
     <details>
@@ -119,11 +121,15 @@ export default async function Admin({
     page?: string;
   }>;
 }) {
-  const { tab = "pedidos", erro, ok, page } = await searchParams;
+  const { tab: requested, erro, ok, page } = await searchParams;
   const s = await store();
   if (!(await authorized()))
     return <Login logo={s.logo} error={erro === "acesso"} />;
 
+  const tab =
+    requested && ["pedidos", "produtos", "configuracoes"].includes(requested)
+      ? requested
+      : "dashboard";
   const n = Math.min(10000, Math.max(1, parseInt(page || "1") || 1));
   const orders =
     tab === "pedidos"
@@ -134,152 +140,140 @@ export default async function Admin({
         })
       : [];
   return (
-    <main className={styles.admin}>
-      <header>
-        <h1>Ari das Havaianas</h1>
-        <Link href="/">Ver loja ↗</Link>
-        <form action={logout}>
-          <button>
-            <LogOut size={16} /> Sair
-          </button>
-        </form>
-      </header>
-      <nav>
-        {[
-          ["pedidos", "Pedidos", ShoppingBag],
-          ["produtos", "Produtos", Package],
-          ["configuracoes", "Configurações", Settings],
-        ].map(([k, label, Icon]) => (
-          <Link
-            key={String(k)}
-            href={"/login?tab=" + k}
-            aria-current={tab === k}
-          >
-            <Icon size={18} /> {String(label)}
-          </Link>
-        ))}
-      </nav>
-      {ok && <p role="status">Alterações salvas.</p>}
-      {erro && (
-        <p role="alert">
-          Confira os dados. Use código único, preço anterior maior que o atual e
-          imagens PNG, JPG ou WebP de até 2 MB.
-        </p>
-      )}
-      {tab === "configuracoes" ? (
-        <section>
-          <h2>Configurações</h2>
-          <form action={settings}>
-            <label>
-              WhatsApp da loja com DDD
-              <input name="whatsapp" required defaultValue={s.whatsapp} />
-            </label>
-            <h2>Aparência</h2>
-            <label>
-              Cor principal
-              <input
-                name="primaryColor"
-                type="color"
-                defaultValue={s.primaryColor}
-              />
-            </label>
-            <label>
-              Fundo
-              <input
-                name="background"
-                type="color"
-                defaultValue={s.background}
-              />
-            </label>
-            <p>
-              Use PNG, JPG ou WebP de até 2 MB. Para a marca, prefira PNG
-              transparente.
-            </p>
-            {(["logo", "favicon", "footer"] as const).map((key, i) => (
-              <div key={key}>
-                <label>
-                  {["Logo do cabeçalho", "Favicon", "Logo do rodapé"][i]}
-                  <input
-                    type="file"
-                    name={key}
-                    accept="image/png,image/jpeg,image/webp"
-                  />
-                </label>
-                {s[key] && (
-                  <p>
-                    <a href={s[key]!} target="_blank">
-                      Ver imagem
-                    </a>{" "}
-                    <input type="checkbox" id={key} name={"reset" + key} />
-                    <label htmlFor={key}>Restaurar padrão</label>
-                  </p>
-                )}
-              </div>
-            ))}
-            <button>Salvar configurações</button>
-          </form>
-        </section>
-      ) : tab === "produtos" ? (
-        <section>
-          <h2>Produtos</h2>
-          <Editor />
-          {(await db.product.findMany({ orderBy: { rank: "asc" } })).map(
-            (p) => (
-              <Editor key={p.slug} p={p} />
-            ),
-          )}
-        </section>
-      ) : (
-        <section>
-          <h2>Pedidos</h2>
-          {!orders.length && <p>Nenhum pedido recebido.</p>}
-          {orders.slice(0, 20).map((o) => (
-            <details key={o.id}>
-              <summary>
-                #{o.id.slice(0, 8).toUpperCase()} • {o.name} • {money(o.total)}{" "}
-                • {o.status}
-              </summary>
+    <div className={styles.shell}>
+      <Panel tab={tab} logo={s.logo} />
+      <main className={styles.admin}>
+        {ok && <p role="status">Alterações salvas.</p>}
+        {erro && (
+          <p role="alert">
+            Confira os dados. Use código único, preço anterior maior que o atual
+            e imagens PNG, JPG ou WebP de até 2 MB.
+          </p>
+        )}
+        {tab === "dashboard" ? (
+          <Dashboard />
+        ) : tab === "configuracoes" ? (
+          <section>
+            <h2>Configurações</h2>
+            <form action={settings}>
+              <label>
+                WhatsApp da loja com DDD
+                <input name="whatsapp" required defaultValue={s.whatsapp} />
+              </label>
+              <h2>Aparência</h2>
+              <label>
+                Cor principal
+                <input
+                  name="primaryColor"
+                  type="color"
+                  defaultValue={s.primaryColor}
+                />
+              </label>
+              <label>
+                Fundo
+                <input
+                  name="background"
+                  type="color"
+                  defaultValue={s.background}
+                />
+              </label>
               <p>
-                {o.createdAt.toLocaleString("pt-BR", {
-                  timeZone: "America/Sao_Paulo",
-                })}{" "}
-                • {o.phone} • {o.address || "Retirada"}
+                Use PNG, JPG ou WebP de até 2 MB. Para a marca, prefira PNG
+                transparente.
               </p>
-              {(
-                o.rows as {
-                  title: string;
-                  size: string;
-                  qty: number;
-                  price: number;
-                }[]
-              ).map((r, i) => (
-                <p key={i}>
-                  {r.qty} × {r.title} • {r.size} • {money(r.qty * r.price)}
-                </p>
-              ))}
-              <form action={status}>
-                <input type="hidden" name="id" value={o.id} />
-                <select
-                  aria-label="Situação"
-                  name="status"
-                  defaultValue={o.status}
-                >
-                  {["Recebido", "Confirmado", "Concluído", "Cancelado"].map(
-                    (t) => (
-                      <option key={t}>{t}</option>
-                    ),
+              {(["logo", "favicon", "footer"] as const).map((key, i) => (
+                <div key={key}>
+                  <label>
+                    {["Logo do cabeçalho", "Favicon", "Logo do rodapé"][i]}
+                    <input
+                      type="file"
+                      name={key}
+                      accept="image/png,image/jpeg,image/webp"
+                    />
+                  </label>
+                  {s[key] && (
+                    <p>
+                      <a href={s[key]!} target="_blank">
+                        Ver imagem
+                      </a>{" "}
+                      <input type="checkbox" id={key} name={"reset" + key} />
+                      <label htmlFor={key}>Restaurar padrão</label>
+                    </p>
                   )}
-                </select>
-                <button>Atualizar pedido</button>
-              </form>
-            </details>
-          ))}
-          {n > 1 && <Link href={"/login?page=" + (n - 1)}>Anteriores </Link>}
-          {orders.length > 20 && (
-            <Link href={"/login?page=" + (n + 1)}>Próximos</Link>
-          )}
-        </section>
-      )}
-    </main>
+                </div>
+              ))}
+              <button>Salvar configurações</button>
+            </form>
+          </section>
+        ) : tab === "produtos" ? (
+          <section>
+            <h2>Produtos</h2>
+            <Editor />
+            {(await db.product.findMany({ orderBy: { rank: "asc" } })).map(
+              (p) => (
+                <Editor key={p.slug} p={p} />
+              ),
+            )}
+          </section>
+        ) : (
+          <section>
+            <h2>Pedidos</h2>
+            {!orders.length && <p>Nenhum pedido recebido.</p>}
+            {orders.slice(0, 20).map((o) => (
+              <details key={o.id}>
+                <summary>
+                  #{o.id.slice(0, 8).toUpperCase()} • {o.name} •{" "}
+                  {money(o.total)} • {o.status}
+                </summary>
+                <p>
+                  {o.createdAt.toLocaleString("pt-BR", {
+                    timeZone: "America/Sao_Paulo",
+                  })}{" "}
+                  • {o.phone} • {o.address || "Retirada"}
+                </p>
+                {(
+                  o.rows as {
+                    title: string;
+                    size: string;
+                    qty: number;
+                    price: number;
+                  }[]
+                ).map((r, i) => (
+                  <p key={i}>
+                    {r.qty} × {r.title} • {r.size} • {money(r.qty * r.price)}
+                  </p>
+                ))}
+                <form action={status}>
+                  <input type="hidden" name="id" value={o.id} />
+                  <select
+                    aria-label="Situação"
+                    name="status"
+                    defaultValue={o.status}
+                  >
+                    {["Recebido", "Confirmado", "Concluído", "Cancelado"].map(
+                      (t) => (
+                        <option key={t}>{t}</option>
+                      ),
+                    )}
+                  </select>
+                  <button>Atualizar pedido</button>
+                </form>
+              </details>
+            ))}
+            {n > 1 && (
+              <Link href={"/login?tab=pedidos&page=" + (n - 1)}>
+                Anteriores{" "}
+              </Link>
+            )}
+            {orders.length > 20 && (
+              <Link href={"/login?tab=pedidos&page=" + (n + 1)}>Próximos</Link>
+            )}
+          </section>
+        )}
+      </main>
+      <footer>
+        <Credits />
+      </footer>
+    </div>
   );
 }
