@@ -747,9 +747,14 @@ export default function Shop({
               <ArrowLeft size={26} strokeWidth={3.25} />
             </button>
           )}
-          <Link className={styles.brand} href="/" aria-label="Página inicial">
-            <Logo src={settings.logo} />
-          </Link>
+          <div className={styles.brand}>
+            <Link href="/" aria-label="Página inicial">
+              <Logo src={settings.logo} />
+            </Link>
+            <span>
+              <Logo src={settings.logo} />
+            </span>
+          </div>
           <Link
             className="bag"
             href="/sacola"

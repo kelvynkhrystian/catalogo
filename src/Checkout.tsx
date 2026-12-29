@@ -70,11 +70,11 @@ export default function Checkout({
   const mode = useWatch({ control, name: "mode" });
   const [image, setImage] = useState<File>();
   const [failed, fail] = useState(false);
-  const [sharing, setSharing] = useBusy();
+  const [retry, setRetry] = useState(false);
   const canShare =
     !!image && !!navigator.canShare?.({ files: [image], text: message });
   useEffect(() => {
-    if (!link || !receipt.current) return;
+    if (!review || !receipt.current) return;
     const node = receipt.current;
     let live = true;
     renderReceipt(node)
@@ -87,7 +87,7 @@ export default function Checkout({
     return () => {
       live = false;
     };
-  }, [link]);
+  }, [review, list, products, logo]);
   if (!list.length)
     return (
       <section className="panel">
@@ -113,6 +113,22 @@ export default function Checkout({
         ),
   );
   const total = money(list.reduce((n, i) => n + i.price * i.qty, 0));
+  async function send(url: string) {
+    setRetry(false);
+    if (image && canShare) {
+      try {
+        await navigator.share({ files: [image], text: message });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          setRetry(true);
+          return;
+        }
+      }
+    }
+    if (image) saveImage(image);
+    window.location.assign(url);
+  }
   async function submit() {
     if (!review || busy) return;
     wait(true);
@@ -123,14 +139,15 @@ export default function Checkout({
       );
       if (!result.whatsapp) return toast.error(result.error);
       save(items);
-      done(
+      const url =
         "https://wa.me/" +
-          result.whatsapp +
-          "?text=" +
-          encodeURIComponent(message),
-      );
+        result.whatsapp +
+        "?text=" +
+        encodeURIComponent(message);
+      done(url);
       clear();
       toast.success("Pedido registrado");
+      await send(url).catch(() => setRetry(true));
     } catch {
       toast.error("Falha de conexão. Tente novamente.");
     } finally {
@@ -222,85 +239,72 @@ export default function Checkout({
           <p>Disponibilidade, frete e pagamento a combinar com a loja.</p>
           {link ? (
             <>
-              {!image && !failed ? (
-                <button className="cta whatsapp" aria-busy="true" disabled>
-                  Preparando imagem…
+              <p role="status">
+                {retry
+                  ? "O pedido já foi salvo. Você pode tentar compartilhar novamente."
+                  : "Pedido salvo. Confirme o envio no WhatsApp."}
+              </p>
+              {retry && (
+                <button
+                  className="cta whatsapp"
+                  onClick={() => send(link).catch(() => setRetry(true))}
+                >
+                  <MessageCircle />
+                  Tentar compartilhar novamente
                 </button>
-              ) : (
-                <>
-                  {canShare && image && (
-                    <button
-                      className="cta whatsapp"
-                      aria-busy={sharing}
-                      disabled={sharing}
-                      onClick={async () => {
-                        setSharing(true);
-                        try {
-                          await navigator.share({
-                            text: message,
-                            files: [image],
-                          });
-                        } catch (err) {
-                          if (!(
-                            err instanceof Error && err.name === "AbortError"
-                          ))
-                            toast.error(
-                              "Baixe a imagem e anexe na conversa da loja.",
-                            );
-                        } finally {
-                          setSharing(false);
-                        }
-                      }}
-                    >
-                      <MessageCircle /> Enviar pelo WhatsApp
-                    </button>
-                  )}
-                  <a
-                    className={canShare ? css.direct : "cta whatsapp"}
-                    href={link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => {
-                      if (!canShare && image) saveImage(image);
-                    }}
-                  >
-                    <MessageCircle />
-                    {canShare || failed
-                      ? "Abrir conversa da loja"
-                      : "Enviar pelo WhatsApp"}
-                  </a>
-                  <small>
-                    {canShare
-                      ? "Escolha o WhatsApp e o contato de " +
-                        name +
-                        " (" +
-                        link.split("/")[3].split("?")[0] +
-                        "). O atalho da conversa envia somente o texto."
-                      : failed
-                        ? "Não foi possível gerar a imagem. Tente baixar novamente."
-                        : "A imagem será baixada. Anexe o arquivo na conversa da loja que será aberta."}
-                  </small>
-                </>
               )}
-              <button
-                aria-busy={downloading}
-                disabled={downloading || (!failed && !image)}
-                onClick={download}
-              >
-                <Download /> Baixar imagem do pedido
-              </button>
+              <details>
+                <summary>Precisa de ajuda com o envio?</summary>
+                <a
+                  className={css.direct}
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Abrir conversa da loja
+                </a>
+                <small>Baixe a imagem e anexe na conversa com {name}.</small>
+                <button
+                  aria-busy={downloading}
+                  disabled={downloading || (!failed && !image)}
+                  onClick={download}
+                >
+                  <Download /> Baixar imagem do pedido
+                </button>
+              </details>
             </>
           ) : (
             <>
               <button
-                className="cta"
-                aria-busy={busy}
-                disabled={busy}
+                className="cta whatsapp"
+                aria-busy={busy || (!image && !failed)}
+                disabled={busy || invalid || (!image && !failed)}
                 onClick={submit}
               >
-                {busy ? "Registrando…" : "Registrar pedido"}
+                <MessageCircle />
+                {busy
+                  ? "Registrando…"
+                  : !image && !failed
+                    ? "Preparando imagem…"
+                    : "Registrar pedido e enviar pelo WhatsApp"}
               </button>
-              <button disabled={busy} onClick={() => set(undefined)}>
+              <small>
+                {canShare
+                  ? "Escolha o WhatsApp e o contato de " +
+                    name +
+                    " para enviar a imagem."
+                  : failed
+                    ? "Imagem indisponível. A conversa da loja abrirá com a saudação."
+                    : "A imagem será baixada para você anexar na conversa da loja."}
+              </small>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  setImage(undefined);
+                  fail(false);
+                  set(undefined);
+                }}
+              >
                 Editar sacola
               </button>
             </>

@@ -71,20 +71,23 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
     await page.getByLabel("Sacola com 1 item").click();
     await page.getByLabel("Aumentar").first().click();
     await page.reload();
+    await expect(
+      page.getByRole("link", { name: "Página inicial" }),
+    ).toHaveCount(0);
     await page.getByLabel("Nome").fill(name);
     await page.getByLabel("WhatsApp com DDD").fill("11999999999");
     await page.getByText("Revisar pedido").click();
     await expect(page.locator(".receipt")).toContainText("79,80");
+
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "canShare", { value: () => false }),
+    );
+    await page.route("https://wa.me/**", (route) => route.abort());
+    const opening = page.waitForRequest("https://wa.me/**");
+    const download = page.waitForEvent("download");
     await page.getByText("Registrar pedido").click();
     const store = await db.store.findUniqueOrThrow({ where: { id: 1 } });
-    await expect(page.locator(".receipt img")).toHaveCount(1);
-    await expect(page.locator(".receipt")).toContainText("Retirada");
-    await expect(
-      page.getByRole("link", {
-        name: /Enviar pelo WhatsApp|Abrir conversa da loja/,
-      }),
-    ).toHaveAttribute(
-      "href",
+    expect((await opening).url()).toBe(
       "https://wa.me/" +
         store.whatsapp +
         "?text=" +
@@ -100,8 +103,7 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
         },
       }),
     ).toBeGreaterThan(0);
-    const download = page.waitForEvent("download");
-    await page.getByText("Baixar imagem").click();
+
     await (await download).saveAs(test.info().outputPath("pedido.png"));
     expect((await download).suggestedFilename()).toBe("pedido-ari.png");
   } finally {
@@ -839,7 +841,9 @@ test("compartilha entrega com foto e saudação curta", async ({ page }) => {
   await page.getByText("Revisar pedido").click();
   await expect(page.locator(".receipt")).toContainText("Rua de Teste, 123");
   await page.getByText("Registrar pedido").click();
-  await page.getByText("Enviar pelo WhatsApp").click();
+  await expect(
+    page.getByText("Pedido registrado", { exact: true }).first(),
+  ).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute(
     "data-caption",
     "Olá, verifique meu pedido!",
