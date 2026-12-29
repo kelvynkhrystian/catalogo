@@ -1,3 +1,6 @@
+import Banners from "./Banners";
+import { banners } from "../../banner";
+import { highlights } from "./showcaseActions";
 import Analytics from "./Analytics";
 import { PresenceProvider } from "../../Presence";
 import StockReport from "./StockReport";
@@ -33,6 +36,9 @@ import Panel from "./Panel";
 import Dashboard from "./Dashboard";
 import Credits from "../../Credits";
 const titles = {
+  banners: "Banners",
+  destaques: "Destaques",
+  rodape: "Rodapé",
   dashboard: "Painel geral",
   analises: "Análises",
   financeiro: "Financeiro",
@@ -93,6 +99,9 @@ export default async function Admin({
   const tab =
     requested &&
     [
+      "banners",
+      "destaques",
+      "rodape",
       "credenciais",
       "info",
       "notificacoes",
@@ -112,23 +121,23 @@ export default async function Admin({
   const rows = await db.category.findMany({ orderBy: { name: "asc" } });
   const categories = groups(rows);
   const filter = Object.entries(categories).find(([key]) => key === categoria);
-  const stock =
-    tab === "geral" || tab === "categorias"
-      ? await db.product.findMany({
-          where: { parkedBy: null },
-          select: {
-            slug: true,
-            model: true,
-            color: true,
-            image: true,
-            photo: true,
-            category: true,
-            active: true,
-            original: true,
-            price: true,
-          },
-        })
-      : [];
+  const stock = ["geral", "categorias", "banners", "destaques"].includes(tab)
+    ? await db.product.findMany({
+        where: { parkedBy: null },
+        select: {
+          slug: true,
+          model: true,
+          color: true,
+          image: true,
+          photo: true,
+          category: true,
+          featured: true,
+          active: true,
+          original: true,
+          price: true,
+        },
+      })
+    : [];
   const now = new Date().getTime();
   const history =
     tab === "geral"
@@ -209,8 +218,54 @@ export default async function Admin({
             <Access email={account?.email} />
           ) : tab === "info" ? (
             <Info name={s.storeName} />
-          ) : tab === "configuracoes" ? (
-            <form action={settings} className={styles.config}>
+          ) : tab === "banners" ? (
+            <Banners
+              rows={await banners(true)}
+              destinations={[
+                ["/", "Início"],
+                ["/produtos", "Todos os produtos"],
+                ...Object.entries(categories).map(([key, name]) => [
+                  "/" + key,
+                  "Categoria · " + name,
+                ]),
+                ...stock
+                  .filter((p) => p.active)
+                  .map((p) => [
+                    "/produto/" + p.slug,
+                    "Produto · " + p.model + " " + p.color,
+                  ]),
+              ]}
+            />
+          ) : tab === "destaques" ? (
+            <form className={styles.config} action={highlights}>
+              <section>
+                <h2>Mais pedidos</h2>
+                <p>
+                  Marque os produtos que deseja exibir. Sem seleção, a loja usa
+                  os cinco modelos mais pedidos. As vendas reais permanecem
+                  iguais.
+                </p>
+                {stock
+                  .filter((p) => p.active)
+                  .map((p) => (
+                    <label key={p.slug}>
+                      <input
+                        type="checkbox"
+                        name="slug"
+                        value={p.slug}
+                        defaultChecked={p.featured}
+                      />{" "}
+                      {p.model} {p.color}
+                    </label>
+                  ))}
+              </section>
+              <Submit>Salvar destaques</Submit>
+            </form>
+          ) : tab === "configuracoes" || tab === "rodape" ? (
+            <form
+              action={settings}
+              className={`${styles.config} ${styles.storeSettings}`}
+            >
               <section>
                 <h2>
                   <Store size={20} />
@@ -265,19 +320,26 @@ export default async function Admin({
               <section>
                 <h2>
                   <ImageIcon size={20} />
-                  Identidade visual
+                  {tab === "rodape" ? "Logo do rodapé" : "Identidade visual"}
                 </h2>
                 <p>
                   Use PNG, JPG ou WebP de até 2 MB. Prefira logos com fundo
                   transparente. Tamanhos recomendados abaixo.
                 </p>
-                {(["logo", "favicon", "footer"] as const).map((field) => (
-                  <Artwork
-                    key={field + (s[field] ?? "")}
-                    field={field}
-                    src={s[field]}
-                  />
-                ))}
+                {tab === "rodape" ? (
+                  <>
+                    <input type="hidden" name="rodape" value="1" />
+                    <Artwork field="footer" src={s.footer} />
+                  </>
+                ) : (
+                  (["logo", "favicon", "footer"] as const).map((field) => (
+                    <Artwork
+                      key={field + (s[field] ?? "")}
+                      field={field}
+                      src={s[field]}
+                    />
+                  ))
+                )}
               </section>
               <Submit>Salvar configurações</Submit>
             </form>

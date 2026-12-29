@@ -222,6 +222,7 @@ function finish(tab: string, ok = true): never {
   redirect("/login?tab=" + tab + (ok ? "&ok=1" : "&erro=dados"));
 }
 export async function settings(f: FormData) {
+  const dest = f.has("rodape") ? "rodape" : "configuracoes";
   await guard();
   const v = z
     .object({
@@ -244,7 +245,7 @@ export async function settings(f: FormData) {
         .pipe(z.string().regex(/^(?:[A-Z0-9]{12}[0-9]{2})?$/)),
     })
     .safeParse(Object.fromEntries(f));
-  if (!v.success) finish("configuracoes", false);
+  if (!v.success) finish(dest, false);
   try {
     const data = {
       ...v.data,
@@ -263,9 +264,9 @@ export async function settings(f: FormData) {
         });
     });
   } catch {
-    finish("configuracoes", false);
+    finish(dest, false);
   }
-  finish("configuracoes");
+  finish(dest);
 }
 const cents = z
   .string()

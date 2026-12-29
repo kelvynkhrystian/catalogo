@@ -1,3 +1,4 @@
+import { banners } from "../../banner";
 import GoogleTag from "../../GoogleTag";
 import { showcaseSlugs } from "../../inventory";
 import { unstable_cache } from "next/cache";
@@ -73,6 +74,7 @@ export default async function Page({
     <>
       {google && <GoogleTag {...google} />}
       <Shop
+        slides={route ? [] : await banners()}
         popular={route ? [] : await showcaseSlugs(items, orderedPairs)}
         covers={Object.fromEntries(rows.map((c) => [c.slug, c.image]))}
         categories={categories}

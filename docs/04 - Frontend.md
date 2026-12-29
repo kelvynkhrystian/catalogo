@@ -34,3 +34,6 @@ Análises agrupa sessões pelo início em Boa Vista. O detalhamento considera se
 
 ### Google Analytics 4
 Em Análises, use a origem definida em APP_URL e o ID G- do fluxo Web. Salvar com ID vazio desliga o GA4. A configuração fica no banco de cada ambiente. O teste solicita o client_id em uma vitrine isolada sem enviar page_view. Confirme a coleta no relatório Tempo real do Google.
+
+### Vitrine
+Banners independentes no início, meio e fim, com ordem por arraste ou setas, links e horários de Boa Vista. A vitrine consulta os ativos ao abrir a página. Sem mídia ativa, exibe os originais. Limite de 8 MB por envio e 64 MB no backup completo. Destaques compartilha a seleção manual de Produtos. Rodapé compartilha os dados de Configurações.

@@ -1,4 +1,6 @@
 "use client";
+import BannerSlot from "./BannerSlot";
+import type { Slide } from "./banner";
 import { byModel, modelKey, remaining } from "./inventory";
 import { Visit, signal, useProductView } from "./Presence";
 import Credits from "./Credits";
@@ -676,6 +678,7 @@ function Listing({
   );
 }
 export default function Shop({
+  slides,
   covers,
   categories,
   items,
@@ -685,6 +688,7 @@ export default function Shop({
   slug,
 }: {
   items: P[];
+  slides: Slide[];
   popular: string[];
   categories: Record<string, string>;
   covers: Record<string, string | null>;
@@ -760,7 +764,9 @@ export default function Shop({
         {!route ? (
           <>
             <div className="top">
-              <Hero ready={promoReady} />
+              <BannerSlot slides={slides} slot="inicio">
+                <Hero ready={promoReady} />
+              </BannerSlot>
               <div className="benefits">
                 {[Truck, CreditCard, ShieldCheck, Package].map((Icon, n) => (
                   <div key={n}>
@@ -790,10 +796,14 @@ export default function Shop({
               catalog={items}
               highlights
             />
-            <Promo />
+            <BannerSlot slides={slides} slot="meio">
+              <Promo />
+            </BannerSlot>
             <Heading name="Todos os produtos" to="/produtos" />
             <Grid items={items} />
-            <Promo last />
+            <BannerSlot slides={slides} slot="fim">
+              <Promo last />
+            </BannerSlot>
           </>
         ) : route === "categorias" ? (
           <>

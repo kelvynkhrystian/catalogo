@@ -139,3 +139,17 @@ model GoogleAnalytics {
   origin String
   measurement String
 }
+
+model Banner {
+  id String @id @default(cuid())
+  slot String
+  title String
+  href String @db.Text
+  enabled Boolean
+  starts DateTime?
+  ends DateTime?
+  rank Int
+  seconds Int
+  mime String
+  data Bytes @db.MediumBlob
+}

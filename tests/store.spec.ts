@@ -747,3 +747,56 @@ test("Análises valida, testa e remove a tag da loja", async ({ page }) => {
   await page.getByRole("link", { name: "Ir ao painel geral" }).click();
   await expect(page.locator("h1")).toHaveText("Painel geral");
 });
+
+test("Vitrine gerencia banners e links", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto("/login");
+  await page.locator("#email").fill(process.env.E2E_EMAIL!);
+  await page.locator("#password").fill(process.env.E2E_PASSWORD!);
+  await page.getByText("Entrar").click();
+  await page.getByRole("button", { name: "Vitrine" }).click();
+  await page.getByRole("link", { name: "Banners" }).click();
+  await expect(page.getByText("Adicionar banner")).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.getByText("Adicionar banner").first().click();
+  await page
+    .locator("input[name=file]")
+    .setInputFiles("public/pares/kids-dino.png");
+  await page.getByLabel("Título acessível").fill("Oferta de teste");
+  await page.getByLabel("Link opcional").fill("javascript:void(0)");
+  await page.getByText("Salvar banner").click();
+  await expect(page.getByText(/Confira o período/)).toBeVisible();
+  await page.getByLabel("Destino").selectOption("/promocoes");
+  await page.getByText("Salvar banner").click();
+  await expect(
+    page.locator("main article").getByText("Oferta de teste"),
+  ).toBeVisible();
+  await page.goto("/");
+  const ad = page.getByRole("link", { name: "Oferta de teste" });
+  await expect(ad).toHaveAttribute("href", "/promocoes");
+  await expect
+    .poll(() =>
+      ad.locator("img").evaluate((el: HTMLImageElement) => el.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await page.goto("/login?tab=banners");
+  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await page.getByLabel("Ativo", { exact: true }).uncheck();
+  await page.getByText("Salvar banner").click();
+  await expect(
+    page.locator("main article").getByText(/Desativado/),
+  ).toBeVisible();
+  await page.goto("/");
+  await expect(ad).toHaveCount(0);
+  await page.goto("/login?tab=banners");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Excluir", exact: true }).click();
+  await expect(
+    page.locator("main article").getByText("Oferta de teste"),
+  ).toHaveCount(0);
+  for (const tab of ["rodape", "destaques"]) {
+    await page.goto("/login?tab=" + tab);
+    await expect(page.locator("main form")).toBeVisible();
+  }
+});

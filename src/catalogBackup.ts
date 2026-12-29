@@ -1,3 +1,4 @@
+import { bannerFields, mediaType } from "./banner";
 import { historySchema, restoreHistory } from "./backupHistory";
 import { categoryKey, productCategories } from "./shop";
 import { validGrid } from "./inventory";
@@ -12,6 +13,18 @@ const media = z.string().regex(/^\/media\/[a-zA-Z0-9_-]{1,100}$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const price = z.int().positive().max(99999999);
 const schema = z.object({
+  banners: z
+    .array(
+      bannerFields.and(
+        z.object({
+          id: z.string().regex(/^[a-z0-9]{1,80}$/),
+          rank: z.int().nonnegative(),
+          mime: z.enum(["video/mp4", "video/webm", "image/webp"]),
+          data: z.string().max(11184812).base64(),
+        }),
+      ),
+    )
+    .optional(),
   categories: z
     .array(
       z.object({
@@ -86,6 +99,7 @@ export async function exportCatalog() {
     activities,
     visits,
     schedule,
+    banners,
   ] = await db.$transaction([
     db.store.findUniqueOrThrow({ where: { id: 1 } }),
     db.product.findMany({ orderBy: { rank: "asc" } }),
@@ -98,6 +112,7 @@ export async function exportCatalog() {
       where: { id: 1 },
       select: { days: true, keep: true },
     }),
+    db.banner.findMany(),
   ]);
   const assets: Record<string, string> = {};
   for (const p of products)
@@ -121,6 +136,10 @@ export async function exportCatalog() {
     assets[id] = Buffer.from(a.data).toString("base64");
   }
   return schema.parse({
+    banners: banners.map((b) => ({
+      ...b,
+      data: Buffer.from(b.data).toString("base64"),
+    })),
     categories,
     version: "ari-2",
     history: JSON.parse(
@@ -134,8 +153,16 @@ export async function exportCatalog() {
 }
 
 export async function importCatalog(input: unknown, apply: boolean) {
-  const { categories, store, products, assets, created, history, version } =
-    schema.parse(input);
+  const {
+    banners,
+    categories,
+    store,
+    products,
+    assets,
+    created,
+    history,
+    version,
+  } = schema.parse(input);
   if (version === "ari-2" && !history) throw Error();
   if (
     products.some((p) =>
@@ -148,6 +175,12 @@ export async function importCatalog(input: unknown, apply: boolean) {
     )
   )
     throw Error();
+  const slides = banners?.map((b) => {
+    const bytes = Buffer.from(b.data, "base64");
+    if (mediaType(bytes) !== b.mime || bytes.length > 8388608)
+      throw Error("Banner inválido");
+    return { ...b, data: new Uint8Array(bytes) };
+  });
   const slugs = new Set(products.map((p) => p.slug));
   if (slugs.size !== products.length) throw Error("Códigos duplicados");
   const keys = new Set(
@@ -239,6 +272,13 @@ export async function importCatalog(input: unknown, apply: boolean) {
           update: data,
         });
       }
+      for (const slide of slides ?? [])
+        await tx.banner.upsert({
+          where: { id: slide.id },
+          create: slide,
+          update: slide,
+          select: { id: true },
+        });
       if (history) await restoreHistory(tx, history);
       await tx.activity.create({
         data: {

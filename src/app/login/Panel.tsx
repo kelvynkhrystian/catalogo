@@ -5,6 +5,10 @@ import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  PanelsTopLeft,
+  Images,
+  Star,
+  PanelBottom,
   ChartNoAxesCombined,
   Wallet,
   ShoppingCart,
@@ -37,7 +41,13 @@ const pages = [
   ["venda", "Nova venda", ShoppingCart],
   ["financeiro", "Financeiro", Wallet],
   ["estoque", "Estoque", Boxes],
+  ["vitrine", "Vitrine", PanelsTopLeft],
   ["configuracoes", "Configurações", Settings],
+] as const;
+const showcase = [
+  ["banners", "Banners", Images],
+  ["destaques", "Destaques", Star],
+  ["rodape", "Rodapé", PanelBottom],
 ] as const;
 const config = [
   ["configuracoes", "Geral", Settings],
@@ -62,9 +72,11 @@ export default function Panel({
   const [expanded, setExpanded] = useState(
     inStock
       ? "estoque"
-      : config.some(([k]) => k === tab)
-        ? "configuracoes"
-        : "",
+      : showcase.some(([k]) => k === tab)
+        ? "vitrine"
+        : config.some(([k]) => k === tab)
+          ? "configuracoes"
+          : "",
   );
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -146,7 +158,7 @@ export default function Panel({
       <Online />
       <nav aria-label="Principal">
         {pages.map(([key, label, Icon]) =>
-          key === "estoque" || key === "configuracoes" ? (
+          key === "vitrine" || key === "estoque" || key === "configuracoes" ? (
             <div key={key}>
               <button
                 aria-expanded={expanded === key}
@@ -158,19 +170,22 @@ export default function Panel({
               </button>
               {expanded === key && (
                 <div className={css.sub}>
-                  {(key === "estoque" ? inventory : config).map(
-                    ([id, name, Item]) => (
-                      <Link
-                        key={id}
-                        href={"/login?tab=" + id}
-                        aria-current={tab === id ? "page" : undefined}
-                        onNavigate={(e) => navigate("/login?tab=" + id)(e)}
-                      >
-                        <Item size={18} />
-                        {name}
-                      </Link>
-                    ),
-                  )}
+                  {(key === "estoque"
+                    ? inventory
+                    : key === "vitrine"
+                      ? showcase
+                      : config
+                  ).map(([id, name, Item]) => (
+                    <Link
+                      key={id}
+                      href={"/login?tab=" + id}
+                      aria-current={tab === id ? "page" : undefined}
+                      onNavigate={(e) => navigate("/login?tab=" + id)(e)}
+                    >
+                      <Item size={18} />
+                      {name}
+                    </Link>
+                  ))}
                   {key === "estoque" && (
                     <button disabled>
                       <Ticket size={18} />
@@ -250,7 +265,7 @@ export default function Panel({
           <h1>
             {tab === "notificacoes" ? "Notificações" : null}
             {
-              [...pages, ...inventory, ...config].find(
+              [...pages, ...inventory, ...showcase, ...config].find(
                 ([key]) => key === tab,
               )?.[1]
             }

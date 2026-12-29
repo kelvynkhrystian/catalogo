@@ -82,3 +82,17 @@
     font-size: 13px;
   }
 }
+
+@container (min-width: 420px) {
+  .card {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .preview, .preview[data-field="footer"] {
+    height: auto;
+    min-height: 136px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
