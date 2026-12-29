@@ -123,6 +123,7 @@ model StoreVisit {
 }
 
 model Category {
+  image String?
   slug String @id
   name String @unique
 }

@@ -67,6 +67,7 @@ export default function Sale({ products }: { products: Product[] }) {
               }}
             >
               <Image
+                loading="lazy"
                 src={v.image || "/pares/" + photos[v.photo]}
                 alt=""
                 width={70}

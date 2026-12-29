@@ -161,9 +161,11 @@ function Hero({ ready }: { ready: boolean }) {
   );
 }
 function Categories({
+  covers,
   categories,
   items,
 }: {
+  covers: Record<string, string | null>;
   categories: Record<string, string>;
   items: P[];
 }) {
@@ -209,19 +211,23 @@ function Categories({
         <Link key={k} href={"/" + k} draggable={false}>
           <Photo
             p={
-              items.find((p) => p.category === k) ?? {
-                photo:
-                  (
-                    {
-                      promocoes: 0,
-                      feminino: 10,
-                      masculino: 9,
-                      infantil: 6,
-                    } as Record<string, number>
-                  )[k] ?? 0,
-                image: null,
-                color: label,
-              }
+              covers[k]
+                ? { image: covers[k], photo: 0, color: label }
+                : (items.find((p) =>
+                    k === "promocoes" ? discount(p) > 0 : p.category === k,
+                  ) ?? {
+                    photo:
+                      (
+                        {
+                          promocoes: 0,
+                          feminino: 10,
+                          masculino: 9,
+                          infantil: 6,
+                        } as Record<string, number>
+                      )[k] ?? 0,
+                    image: null,
+                    color: label,
+                  })
             }
           />
           <span className="categoryName">{label}</span>
@@ -514,6 +520,7 @@ function Listing({
   );
 }
 export default function Shop({
+  covers,
   categories,
   items,
   settings,
@@ -522,6 +529,7 @@ export default function Shop({
 }: {
   items: P[];
   categories: Record<string, string>;
+  covers: Record<string, string | null>;
   settings: Store;
   route: string;
   slug?: string;
@@ -609,7 +617,11 @@ export default function Shop({
               </div>
               <section>
                 <Heading name="Categorias" />
-                <Categories items={items} categories={categories} />
+                <Categories
+                  covers={covers}
+                  items={items}
+                  categories={categories}
+                />
               </section>
             </div>
             <Heading name="Mais Vendidos" />
@@ -622,7 +634,7 @@ export default function Shop({
         ) : route === "categorias" ? (
           <>
             <h1>Categorias</h1>
-            <Categories items={items} categories={categories} />
+            <Categories covers={covers} items={items} categories={categories} />
           </>
         ) : route === "produto" ? (
           <Detail p={items.find((i) => i.slug === slug)!} items={items} />
@@ -732,6 +744,7 @@ function Promo({ last = false }: { last?: boolean }) {
         {last ? "Veja os descontos" : "especiais!"}
       </span>
       <Image
+        loading="lazy"
         src={last ? "/pares/top-marinho.png" : "/pares/slim-lilas.png"}
         width={460}
         height={460}

@@ -103,9 +103,8 @@ export default async function Admin({
     ].includes(requested)
       ? requested
       : "dashboard";
-  const categories = groups(
-    await db.category.findMany({ orderBy: { name: "asc" } }),
-  );
+  const rows = await db.category.findMany({ orderBy: { name: "asc" } });
+  const categories = groups(rows);
   const filter = Object.entries(categories).find(([key]) => key === categoria);
   const stock =
     tab === "geral" || tab === "categorias"
@@ -287,7 +286,8 @@ export default async function Admin({
           </nav>
         ) : tab === "categorias" ? (
           <CategoryList
-            key={JSON.stringify(categories)}
+            key={JSON.stringify(rows)}
+            covers={Object.fromEntries(rows.map((c) => [c.slug, c.image]))}
             categories={categories}
             products={stock}
           />

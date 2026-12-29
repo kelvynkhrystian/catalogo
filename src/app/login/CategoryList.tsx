@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Plus, Search, SlidersHorizontal, Pencil, Box, X } from "lucide-react";
@@ -20,9 +20,11 @@ const normalize = (v: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 export default function CategoryList({
+  covers,
   categories,
   products,
 }: {
+  covers: Record<string, string | null>;
   categories: Record<string, string>;
   products: Item[];
 }) {
@@ -30,8 +32,32 @@ export default function CategoryList({
     [filter, set] = useState(""),
     [show, toggle] = useState(false),
     [key, select] = useState("");
+  const [preview, setPreview] = useState("");
+  const [reset, setReset] = useState(false);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+  function cover(id: string, custom = true) {
+    const first = products.find(
+      (p) =>
+        p.active &&
+        (id === "promocoes" ? (p.original ?? 0) > p.price : p.category === id),
+    );
+    return (
+      (custom && covers[id]) ||
+      first?.image ||
+      (first ? "/pares/" + photos[first.photo] : "")
+    );
+  }
+  const src = preview || cover(key, !reset);
   const dialog = useRef<HTMLDialogElement>(null);
   function open(id: string) {
+    setPreview("");
+    setReset(false);
+    dialog.current?.querySelector("form")?.reset();
     select(id);
     dialog.current?.showModal();
   }
@@ -92,13 +118,14 @@ export default function CategoryList({
         {!rows.length && <p>Nenhuma categoria encontrada.</p>}
         {rows.map(({ id, name, items }) => (
           <article key={id}>
-            {items.length ? (
+            {cover(id) ? (
               <Image
+                loading="lazy"
                 width={120}
                 height={112}
                 unoptimized
                 alt=""
-                src={items[0].image || "/pares/" + photos[items[0].photo]}
+                src={cover(id)}
               />
             ) : (
               <Box style={{ margin: "auto" }} />
@@ -121,13 +148,13 @@ export default function CategoryList({
                 {items.length} {items.length === 1 ? "produto" : "produtos"} →
               </Link>
             </div>
-            {id !== "promocoes" && (
+            {
               <div className={css.actions}>
                 <button aria-label={"Editar " + name} onClick={() => open(id)}>
                   <Pencil size={18} />
                 </button>
               </div>
-            )}
+            }
           </article>
         ))}
       </div>
@@ -139,11 +166,60 @@ export default function CategoryList({
           </button>
         </div>
         <form
+          className={css.editor}
           key={key}
           action={categoryAction}
           onSubmit={() => dialog.current?.close()}
         >
           <input type="hidden" name="slug" value={key} />
+          <label className={css.picture}>
+            {src ? (
+              <Image
+                loading="lazy"
+                width={150}
+                height={130}
+                src={src}
+                alt="Capa da categoria"
+                unoptimized
+              />
+            ) : (
+              <Plus size={34} />
+            )}
+            <b>{src ? "Trocar foto" : "Adicionar foto"}</b>
+            <small>600 × 600 px · PNG, JPG ou WebP até 2 MB</small>
+            <input
+              type="file"
+              name="image"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file && file.size > 2097152) {
+                  e.target.value = "";
+                  setPreview("");
+                  alert("Escolha uma foto de até 2 MB.");
+                  return;
+                }
+                setReset(false);
+                setPreview(file ? URL.createObjectURL(file) : "");
+              }}
+            />
+          </label>
+          {covers[key] && (
+            <label style={{ gridColumn: "1/-1" }}>
+              <input
+                type="checkbox"
+                name="resetimage"
+                checked={reset}
+                onChange={(e) => {
+                  setReset(e.target.checked);
+                  setPreview("");
+                  const file = e.target.form?.elements.namedItem("image");
+                  if (file instanceof HTMLInputElement) file.value = "";
+                }}
+              />{" "}
+              Usar foto automática
+            </label>
+          )}
           <label style={{ gridColumn: "1/-1" }}>
             Nome da categoria
             <input

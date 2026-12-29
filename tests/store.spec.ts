@@ -476,3 +476,41 @@ test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
   await expect(page.getByText("Alterações salvas.")).toBeVisible();
   expect(await stock()).toBe(product.stock);
 });
+test("atalhos de estoque, nome e foto de categoria", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
+  await page.setViewportSize({ width: 391, height: 729 });
+  await page.goto("/login");
+  await page.locator("#email").fill(process.env.E2E_EMAIL!);
+  await page.locator("#password").fill(process.env.E2E_PASSWORD!);
+  await page.getByText("Entrar").click();
+  await expect(page.getByText("Últimos pedidos")).toBeVisible();
+  await page.goto("/login?tab=geral");
+  const tiles = page
+    .getByRole("navigation", { name: "Atalhos de estoque" })
+    .getByRole("link");
+  await expect(tiles).toHaveCount(4);
+  const rect = await tiles.first().boundingBox();
+  expect(Math.abs(rect!.width - rect!.height)).toBeLessThan(1);
+  await tiles.filter({ hasText: "Ocultos" }).click();
+  await expect(page.getByRole("heading", { name: "Ocultos" })).toBeVisible();
+  await page.goBack();
+  await tiles.filter({ hasText: "Categorias" }).click();
+  await page.getByRole("button", { name: "Editar Infantil" }).click();
+  await page.getByLabel("Nome da categoria").fill("Infantis");
+  await page
+    .locator("dialog input[type=file]")
+    .setInputFiles("public/referencia.png");
+  await page.getByText("Salvar categoria").click();
+  await expect(
+    page.getByRole("button", { name: "Editar Infantis" }),
+  ).toBeVisible();
+  const backup = await (await page.request.get("/login/backup")).json();
+  const c = backup.categories.find(
+    (v: { slug: string }) => v.slug === "infantil",
+  );
+  expect(backup.assets[c.image]).toBeTruthy();
+  await page.goto("/categorias");
+  const img = page.locator('a[href="/infantil"] img');
+  await expect(img).toHaveAttribute("loading", "lazy");
+  await expect(img).toHaveAttribute("src", /media/);
+});

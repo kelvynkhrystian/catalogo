@@ -13,7 +13,11 @@ const price = z.int().positive().max(99999999);
 const schema = z.object({
   categories: z
     .array(
-      z.object({ slug: categoryKey, name: z.string().trim().min(2).max(40) }),
+      z.object({
+        slug: categoryKey.or(z.literal("promocoes")),
+        image: media.nullable().optional(),
+        name: z.string().trim().min(2).max(40),
+      }),
     )
     .max(5000)
     .default([]),
@@ -85,6 +89,7 @@ export async function exportCatalog() {
     store.footer,
     store.favicon,
     ...products.map((p) => p.image),
+    ...categories.map((c) => c.image ?? null),
   ].filter((s): s is string => !!s && !assets[s]);
   for (const id of new Set(refs)) {
     const a = await db.asset.findUniqueOrThrow({ where: { id: id.slice(7) } });
@@ -119,6 +124,7 @@ export async function importCatalog(input: unknown, apply: boolean) {
       store.footer,
       store.favicon,
       ...products.map((p) => p.image),
+      ...categories.map((c) => c.image ?? null),
     ].filter((v): v is string => !!v),
   );
   const images = new Map<
@@ -165,8 +171,8 @@ export async function importCatalog(input: unknown, apply: boolean) {
       for (const c of categories)
         await tx.category.upsert({
           where: { slug: c.slug },
-          create: c,
-          update: { name: c.name },
+          create: { ...c, image: c.image ? path(c.image) : null },
+          update: { name: c.name, image: c.image ? path(c.image) : c.image },
         });
       for (const image of images.values())
         await tx.asset.upsert({

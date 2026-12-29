@@ -37,7 +37,14 @@ export default function Artwork({
     <div className={css.card}>
       <div className={css.preview} data-field={field}>
         {url ? (
-          <Image unoptimized width={240} height={96} src={url} alt={title} />
+          <Image
+            loading="lazy"
+            unoptimized
+            width={240}
+            height={96}
+            src={url}
+            alt={title}
+          />
         ) : field === "footer" ? (
           <span className={shop.oval}>
             <span style={sprite(33, 10, 180, 73)} />

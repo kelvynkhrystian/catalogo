@@ -55,6 +55,7 @@ function Editor({
       <label className={css.picture}>
         {preview || p ? (
           <Image
+            loading="lazy"
             src={preview || p?.image || "/pares/" + photos[p!.photo]}
             alt="Foto do produto"
             width={180}
@@ -431,6 +432,7 @@ export default function Products({
         {shown.map((p) => (
           <article key={p.slug}>
             <Image
+              loading="lazy"
               src={p.image || "/pares/" + photos[p.photo]}
               alt={p.color}
               width={150}

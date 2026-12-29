@@ -673,20 +673,23 @@ export async function categoryAction(form: FormData) {
   await guard();
   try {
     const name = z.string().trim().min(2).max(40).parse(form.get("name"));
-    if (name.localeCompare("Promoções", "pt-BR", { sensitivity: "base" }) === 0)
-      throw Error();
+
     const key = form.get("slug");
-    const slug = categoryKey.parse(
-      key ||
-        "cat-" +
-          name
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, ""),
-    );
+    const slug =
+      key === "promocoes"
+        ? key
+        : categoryKey.parse(
+            key ||
+              "cat-" +
+                name
+                  .normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/^-|-$/g, ""),
+          );
     const remove = form.has("remove");
+    const image = remove ? undefined : await upload(form, "image");
     await db.$transaction(
       async (tx) => {
         if (remove) {
@@ -697,8 +700,8 @@ export async function categoryAction(form: FormData) {
             throw Error();
           await tx.category.delete({ where: { slug } });
         } else if (key)
-          await tx.category.update({ where: { slug }, data: { name } });
-        else await tx.category.create({ data: { name, slug } });
+          await tx.category.update({ where: { slug }, data: { name, image } });
+        else await tx.category.create({ data: { name, slug, image } });
         await tx.activity.create({
           data: {
             title: remove

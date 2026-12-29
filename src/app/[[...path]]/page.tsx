@@ -34,6 +34,7 @@ export default async function Page({
     notFound();
   return (
     <Shop
+      covers={Object.fromEntries(rows.map((c) => [c.slug, c.image]))}
       categories={categories}
       key={path.join("/")}
       route={route}
