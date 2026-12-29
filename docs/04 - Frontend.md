@@ -3,3 +3,5 @@
 Rotas /, /categorias, /produtos, /promocoes, /feminino, /masculino, /infantil, /produto/codigo e /sacola. O arquivo recebido termina na tela 10. Para 11–20 foram adotados seleção de cor, tamanho, sacola vazia, sacola preenchida, retirada ou entrega, revisão, pedido registrado, imagem e encaminhamento ao WhatsApp. Painel adicional em /login. Ver [[07 - Componentes]].
 
 [[00 - Dashboard]]
+
+O painel abre no Dashboard com indicadores da loja e pedidos recentes. Abaixo de 1024 px, o menu lateral abre pelo botão no topo. As vendas somam pedidos concluídos. A vitrine e o painel compartilham os créditos KelvynK. Os dois banners de Promoções usam as fotos locais dos pares lilás e marinho.

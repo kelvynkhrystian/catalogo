@@ -1,4 +1,5 @@
 "use client";
+import Credits from "./Credits";
 import type { Product, Store } from "@prisma/client";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -522,15 +523,7 @@ export default function Shop({
     };
   }, []);
   const promoReady = useBannerReady();
-  const promo = (
-    <Link
-      aria-busy={!promoReady}
-      className="promo"
-      href="/promocoes"
-      aria-label="Confira nossas promoções especiais"
-      style={sprite(25, 1416, 750, 157)}
-    />
-  );
+
   return (
     <div className={styles.shop} ref={root}>
       <header>
@@ -582,12 +575,10 @@ export default function Shop({
             </div>
             <Heading name="Mais Vendidos" />
             <Grid items={items.filter((i) => i.featured)} highlights />
-            {promo}
+            <Promo />
             <Heading name="Todos os produtos" to="/produtos" />
             <Grid items={items} />
-            <Link className="end" href="/promocoes">
-              Descubra as ofertas da loja <ArrowRight />
-            </Link>
+            <Promo last />
           </>
         ) : route === "categorias" ? (
           <>
@@ -613,7 +604,39 @@ export default function Shop({
           <Link href="/sacola">Sacola</Link>
           <a href={"https://wa.me/" + settings.whatsapp}>WhatsApp</a>
         </div>
+        <Credits />
       </footer>
     </div>
+  );
+}
+
+function Promo({ last = false }: { last?: boolean }) {
+  const [ready, setReady] = useState(false);
+  return (
+    <Link
+      className={"promo " + (last ? styles.last : styles.first)}
+      aria-busy={!ready}
+      href="/promocoes"
+      aria-label={
+        last
+          ? "Descubra as ofertas da loja"
+          : "Confira nossas promoções especiais"
+      }
+    >
+      <span>
+        {last ? "Seu próximo par" : "Confira nossas"}
+        <b>{last ? "em oferta!" : "Promoções"}</b>
+        {last ? "Veja os descontos" : "especiais!"}
+      </span>
+      <Image
+        src={last ? "/pares/top-marinho.png" : "/pares/slim-lilas.png"}
+        width={460}
+        height={460}
+        alt=""
+        onLoad={() => setReady(true)}
+        onError={() => setReady(true)}
+      />
+      <ArrowRight strokeWidth={3} />
+    </Link>
   );
 }
