@@ -310,3 +310,60 @@
     box-shadow: 0 2px 5px #c0000020;
   }
 }
+.admin .stockGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  @media (min-width: 720px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  a {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 1;
+    padding: clamp(12px, 4vw, 21px);
+    border-radius: 19px;
+    background: white;
+    border: 1px solid #e2e6eb;
+    color: #10243d;
+    font-size: clamp(14px, 3.9vw, 17px);
+    line-height: 1.15;
+    box-shadow: 0 4px 12px #10243d06;
+    span {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--red);
+    }
+    span svg:first-child {
+      box-sizing: content-box;
+      padding: 9px;
+      background: #fff0f0;
+      border-radius: 12px;
+    }
+    strong {
+      margin: auto 0 5px;
+      font-size: clamp(30px, 8vw, 40px);
+      font-weight: 950;
+    }
+    &:first-child,
+    &:last-child {
+      background: linear-gradient(135deg, var(--red), #bb0000);
+      color: white;
+      border: none;
+      span {
+        color: white;
+      }
+      span svg:first-child {
+        background: #ffffff26;
+      }
+    }
+    &:hover {
+      box-shadow: 0 5px 16px #10243d22;
+    }
+    &:focus-visible {
+      outline: 3px solid #1582dc;
+      outline-offset: 2px;
+    }
+  }
+}

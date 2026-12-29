@@ -14,7 +14,7 @@ const current = () =>
     (el) => el.offsetWidth,
   );
 const targets =
-  "main>nav,main>div:has(>h2),main>div:has(input[type=search]),main>section>form>label,main>h2,main>div>details,main>div>form,main>div>div>article,main>div:has(>nav),main>form>button,.grid article,.hero,.benefits>div,.cats>a,.filters>*,.heading,.detail>*,.panel>*,.promo,main>h1,main>button,main>section:not(.panel,.detail):not(:has(details)),main>section>details,main>form>section,main>div>article,main>div>section,main>div:has(>strong):not(.heading),.empty";
+  "main>nav:not([aria-label='Atalhos de estoque']),main>nav[aria-label='Atalhos de estoque']>a,main>div:has(>h2),main>div:has(input[type=search]),main>section>form>label,main>h2,main>div>details,main>div>form,main>div>div>article,main>div:has(>nav),main>form>button,.grid article,.hero,.benefits>div,.cats>a,.filters>*,.heading,.detail>*,.panel>*,.promo,main>h1,main>button,main>section:not(.panel,.detail):not(:has(details)),main>section>details,main>form>section,main>div>article,main>div>section,main>div:has(>strong):not(.heading),.empty";
 function parts(main: HTMLElement) {
   return Array.from(
     main.querySelectorAll<HTMLElement>(

@@ -247,16 +247,18 @@ export default function Products({
   variant,
   items,
   category,
+  initialVisibility,
 }: {
   categories: Record<string, string>;
   edit?: string;
   variant?: string;
   items: Product[];
   category: string;
+  initialVisibility: string;
 }) {
   const [q, search] = useState("");
   const [group, setGroup] = useState(category);
-  const [visibility, setVisibility] = useState("");
+  const [visibility, setVisibility] = useState(initialVisibility);
   const [filters, showFilters] = useState(false);
   const [menu, setMenu] = useState("");
   const [modal, setModal] = useState<{ mode: Mode; p?: Product }>();
@@ -398,7 +400,22 @@ export default function Products({
       )}
       {(group || visibility) && (
         <div className={css.applied}>
-          {group && <h3>{categories[group as keyof typeof categories]}</h3>}
+          {(group || visibility) && (
+            <h3>
+              {[
+                categories[group],
+                visibility === "active"
+                  ? "Visíveis"
+                  : visibility === "hidden"
+                    ? "Ocultos"
+                    : visibility
+                      ? "Sem estoque"
+                      : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </h3>
+          )}
           <button
             onClick={() => {
               setGroup("");

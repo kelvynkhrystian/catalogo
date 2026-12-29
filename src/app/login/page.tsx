@@ -5,7 +5,15 @@ import Orders from "./Orders";
 import Sale from "./Sale";
 import Backup from "./Backup";
 import { Access, Info } from "./Settings";
-import { Store, ImageIcon } from "lucide-react";
+import {
+  Store,
+  ImageIcon,
+  Boxes,
+  Eye,
+  EyeOff,
+  LayoutGrid,
+  ArrowUpRight,
+} from "lucide-react";
 import Activity from "./Activity";
 import Login from "./Login";
 import Link from "next/link";
@@ -36,6 +44,7 @@ export default async function Admin({
   searchParams,
 }: {
   searchParams: Promise<{
+    visibilidade?: string;
     editar?: string;
     cor?: string;
     periodo?: string;
@@ -48,6 +57,7 @@ export default async function Admin({
   }>;
 }) {
   const {
+    visibilidade,
     editar,
     cor,
     periodo,
@@ -241,23 +251,40 @@ export default async function Admin({
             <button>Salvar configurações</button>
           </form>
         ) : tab === "geral" ? (
-          <section>
-            <div className={styles.row}>
-              Produtos cadastrados<b>{stock.length}</b>
-            </div>
-            <div className={styles.row}>
-              Visíveis na loja<b>{stock.filter((p) => p.active).length}</b>
-            </div>
-            <div className={styles.row}>
-              Ocultos<b>{stock.filter((p) => !p.active).length}</b>
-            </div>
-            <Link className={styles.row} href="/login?tab=produtos">
-              Gerenciar produtos →
-            </Link>
-            <Link className={styles.row} href="/login?tab=categorias">
-              Ver categorias →
-            </Link>
-          </section>
+          <nav className={styles.stockGrid} aria-label="Atalhos de estoque">
+            {(
+              [
+                ["Produtos cadastrados", stock.length, Boxes, "produtos"],
+                [
+                  "Visíveis na loja",
+                  stock.filter((p) => p.active).length,
+                  Eye,
+                  "produtos&visibilidade=active",
+                ],
+                [
+                  "Ocultos",
+                  stock.filter((p) => !p.active).length,
+                  EyeOff,
+                  "produtos&visibilidade=hidden",
+                ],
+                [
+                  "Categorias",
+                  Object.keys(categories).length,
+                  LayoutGrid,
+                  "categorias",
+                ],
+              ] as const
+            ).map(([label, count, Icon, target]) => (
+              <Link key={target} href={"/login?tab=" + target}>
+                <span>
+                  <Icon size={23} />
+                  <ArrowUpRight size={19} />
+                </span>
+                <strong>{count}</strong>
+                {label}
+              </Link>
+            ))}
+          </nav>
         ) : tab === "categorias" ? (
           <CategoryList
             key={JSON.stringify(categories)}
@@ -269,7 +296,12 @@ export default async function Admin({
             categories={categories}
             edit={editar}
             variant={cor}
-            key={JSON.stringify([categoria, ok, erro])}
+            initialVisibility={
+              visibilidade === "active" || visibilidade === "hidden"
+                ? visibilidade
+                : ""
+            }
+            key={JSON.stringify([categoria, visibilidade, ok, erro])}
             items={await db.product.findMany({
               orderBy: [{ rank: "asc" }, { slug: "asc" }],
             })}
