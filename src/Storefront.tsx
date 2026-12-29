@@ -2,6 +2,7 @@
 import type { Product, Store } from "@prisma/client";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useShopMotion, goBack } from "./useShopMotion";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,10 +12,6 @@ import {
   CreditCard,
   ShieldCheck,
   Package,
-  Flame,
-  BadgePercent,
-  Plus,
-  Minus,
   X,
   ArrowLeft,
   Search,
@@ -61,16 +58,31 @@ const photos = [
 ];
 export function Photo({ p }: { p: Pick<P, "image" | "photo" | "color"> }) {
   const src = p.image || "/pares/" + photos[p.photo];
-  const [loaded, setLoaded] = useState("");
+  return <ProductPhoto key={src} src={src} alt={p.color} />;
+}
+
+function useBannerReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const image = new window.Image();
+    image.onload = image.onerror = () => setReady(true);
+    image.src = "/referencia.png";
+    return () => {
+      image.onload = image.onerror = null;
+    };
+  }, []);
+  return ready;
+}
+function ProductPhoto({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
   return (
-    <span className="photo" aria-busy={loaded !== src}>
+    <span className="photo" aria-busy={!loaded}>
       <Image
-        key={src}
         src={src}
         loading="lazy"
-        onLoad={() => setLoaded(src)}
-        onError={() => setLoaded(src)}
-        alt={p.color}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        alt={alt}
         fill
         sizes="(max-width: 649px) 42vw, 300px"
         style={{ objectFit: "contain" }}
@@ -78,7 +90,7 @@ export function Photo({ p }: { p: Pick<P, "image" | "photo" | "color"> }) {
     </span>
   );
 }
-function Hero() {
+function Hero({ ready }: { ready: boolean }) {
   const [slide, set] = useState(0);
   const hero = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -126,7 +138,12 @@ function Hero() {
     };
   }, [slide]);
   return (
-    <section ref={hero} className="hero" aria-label="Destaques">
+    <section
+      aria-busy={slide === 0 && !ready}
+      ref={hero}
+      className="hero"
+      aria-label="Destaques"
+    >
       <Link
         href={["/produtos", "/promocoes", "/infantil"][slide]}
         key={slide}
@@ -173,39 +190,76 @@ function Hero() {
   );
 }
 function Categories() {
+  const drag = useRef({ start: 0, left: 0, active: false, moved: false });
   return (
-    <div className="cats">
-      {Object.entries(categories).map(([k, label], n) => (
-        <Link key={k} href={"/" + k}>
-          {n === 0 ? (
-            <BadgePercent />
-          ) : (
-            <Photo p={{ photo: [0, 10, 9, 6][n], image: null, color: label }} />
-          )}
-          {label}
+    <div
+      className="cats"
+      aria-label="Categorias"
+      role="group"
+      onDragStart={(event) => event.preventDefault()}
+      onPointerDown={(event) => {
+        const el = event.currentTarget;
+        drag.current = {
+          start: event.clientX,
+          left: el.scrollLeft,
+          active:
+            event.pointerType === "mouse" &&
+            event.button === 0 &&
+            el.scrollWidth > el.clientWidth,
+          moved: false,
+        };
+      }}
+      onPointerMove={(event) => {
+        const state = drag.current;
+        if (!state.active || !(event.buttons & 1)) return;
+        const delta = event.clientX - state.start;
+        if (!state.moved && Math.abs(delta) < 5) return;
+        state.moved = true;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.scrollLeft = state.left - delta;
+      }}
+      onPointerUp={() => {
+        drag.current.active = false;
+      }}
+      onPointerCancel={() => {
+        drag.current.active = false;
+      }}
+      onClickCapture={(event) => {
+        if (drag.current.moved && event.detail) event.preventDefault();
+      }}
+    >
+      {Object.entries(categories).map(([k, label]) => (
+        <Link key={k} href={"/" + k} draggable={false}>
+          <Photo
+            p={{
+              photo:
+                (
+                  {
+                    promocoes: 0,
+                    feminino: 10,
+                    masculino: 9,
+                    infantil: 6,
+                  } as Record<string, number>
+                )[k] ?? 0,
+              image: null,
+              color: label,
+            }}
+          />
+          <span className="categoryName">{label}</span>
         </Link>
       ))}
     </div>
   );
 }
-function Heading({
-  name,
-  to,
-  all = "Ver todos",
-}: {
-  name: string;
-  to: string;
-  all?: string;
-}) {
+function Heading({ name, to }: { name: string; to?: string }) {
   return (
     <div className="heading">
-      <h2>
-        {name === "Mais Vendidos" && <Flame fill="#ffd600" />}
-        {name}
-      </h2>
-      <Link href={to}>
-        {all} <ArrowRight size={18} />
-      </Link>
+      <h2 className={to ? undefined : "accentTitle"}>{name}</h2>
+      {to && (
+        <Link href={to}>
+          Ver todos <ArrowRight size={18} />
+        </Link>
+      )}
     </div>
   );
 }
@@ -221,7 +275,7 @@ function Price({ p }: { p: P }) {
     </div>
   );
 }
-export function Buy({
+function Buy({
   p,
   size,
   choose,
@@ -231,34 +285,16 @@ export function Buy({
   choose?: () => void;
 }) {
   const { items, change } = useBag();
-  const matches = items.filter(
-    (i) => i.slug === p.slug && (!size || i.size === size),
-  );
-  const qty = matches.reduce((a, b) => a + b.qty, 0);
-  function act(delta: number) {
-    if (!size && (!qty || matches.length > 1)) return choose?.();
-    change(
-      { slug: p.slug, size: size || matches[0].size, price: p.price, qty },
-      delta,
-    );
-    if (!qty) toast.success("Adicionado à sacola");
+  function buy() {
+    if (!size) return choose?.();
+    const existing = items.find((i) => i.slug === p.slug && i.size === size);
+    if (existing && existing.qty >= 20)
+      return toast.error("Limite de 20 pares por tamanho.");
+    change({ slug: p.slug, size, price: p.price, qty: 1 }, 1);
+    toast.success("Adicionado à sacola");
   }
-  return qty ? (
-    <div className="cta counter">
-      <button aria-label="Diminuir" onClick={() => act(-1)}>
-        <Minus />
-      </button>
-      <b key={qty}>{qty}</b>
-      <button
-        disabled={matches.length === 1 && qty >= 20}
-        aria-label="Aumentar"
-        onClick={() => act(1)}
-      >
-        <Plus />
-      </button>
-    </div>
-  ) : (
-    <button className="cta" onClick={() => act(1)}>
+  return (
+    <button className="cta" onClick={buy}>
       <ShoppingBag /> Comprar
     </button>
   );
@@ -335,9 +371,6 @@ function Grid({
   items: P[];
   highlights?: boolean;
 }) {
-  const router = useRouter();
-  const bag = useBag((s) => s.items);
-  const matchesFor = (p: P) => bag.filter((i) => i.slug === p.slug).length;
   const [count, more] = useState(8);
   const [selected, set] = useState<P>();
   if (!items.length)
@@ -360,12 +393,7 @@ function Grid({
               </h3>
               <Price p={p} />
             </Link>
-            <Buy
-              p={p}
-              choose={() =>
-                matchesFor(p) > 1 ? router.push("/sacola") : set(p)
-              }
-            />
+            <Buy p={p} choose={() => set(p)} />
           </article>
         ))}
       </div>
@@ -479,8 +507,10 @@ export default function Shop({
   route: string;
   slug?: string;
 }) {
+  const router = useRouter();
   const qty = useBag((s) => s.items.reduce((a, i) => a + i.qty, 0));
   const root = useRef<HTMLDivElement>(null);
+  useShopMotion(root);
   useEffect(() => {
     void useBag.persist.rehydrate();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -493,14 +523,15 @@ export default function Shop({
         const ctx = gsap.context(() => {
           for (const grid of root.current?.querySelectorAll(".grid,.cats") ||
             [])
-            gsap.from(grid.children, {
-              clearProps: "transform,opacity",
-              opacity: 0,
-              y: 14,
-              duration: 0.32,
-              stagger: 0.045,
-              scrollTrigger: { trigger: grid, start: "top 98%", once: true },
-            });
+            if (grid.getBoundingClientRect().top > window.innerHeight)
+              gsap.from(grid.children, {
+                clearProps: "transform,opacity",
+                opacity: 0,
+                y: 14,
+                duration: 0.32,
+                stagger: 0.045,
+                scrollTrigger: { trigger: grid, start: "top 98%", once: true },
+              });
         }, root);
         cleanup = () => ctx.revert();
       },
@@ -510,8 +541,10 @@ export default function Shop({
       cleanup();
     };
   }, []);
+  const promoReady = useBannerReady();
   const promo = (
     <Link
+      aria-busy={!promoReady}
       className="promo"
       href="/promocoes"
       aria-label="Confira nossas promoções especiais"
@@ -522,13 +555,23 @@ export default function Shop({
     <div className={styles.shop} ref={root}>
       <header>
         <div>
-          <Link href="/">
+          {route && (
+            <button
+              type="button"
+              className={styles.back}
+              aria-label="Voltar"
+              onClick={() => goBack(router)}
+            >
+              <ArrowLeft size={26} strokeWidth={3.25} />
+            </button>
+          )}
+          <Link className={styles.brand} href="/" aria-label="Página inicial">
             <Logo src={settings.logo} />
           </Link>
           <Link
             className="bag"
             href="/sacola"
-            aria-label={"Sacola com " + qty + " itens"}
+            aria-label={"Sacola com " + qty + (qty === 1 ? " item" : " itens")}
           >
             <ShoppingBag />
             <b key={qty}>{qty}</b>
@@ -536,17 +579,10 @@ export default function Shop({
         </div>
       </header>
       <main className={!route ? styles.home : undefined}>
-        {route && (
-          <nav>
-            <Link href="/">
-              <ArrowLeft size={18} /> Início
-            </Link>
-          </nav>
-        )}
         {!route ? (
           <>
             <div className="top">
-              <Hero />
+              <Hero ready={promoReady} />
               <div className="benefits">
                 {[Truck, CreditCard, ShieldCheck, Package].map((Icon, n) => (
                   <div key={n}>
@@ -560,11 +596,11 @@ export default function Shop({
                 ))}
               </div>
               <section>
-                <Heading name="Categorias" to="/categorias" all="Ver todas" />
+                <Heading name="Categorias" />
                 <Categories />
               </section>
             </div>
-            <Heading name="Mais Vendidos" to="/produtos" />
+            <Heading name="Mais Vendidos" />
             <Grid items={items.filter((i) => i.featured)} highlights />
             {promo}
             <Heading name="Todos os produtos" to="/produtos" />

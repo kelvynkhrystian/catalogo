@@ -2,16 +2,17 @@
 import Link from "next/link";
 import type { Product } from "@prisma/client";
 import { useBag } from "./bag";
-import { Photo, Buy } from "./Storefront";
+import { Photo } from "./Storefront";
 import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Contact, contact, money } from "./shop";
 import { order } from "./order";
 import { toast } from "sonner";
+import BagItem from "./BagItem";
 import { MessageCircle, Download } from "lucide-react";
 export default function Checkout({ products }: { products: Product[] }) {
-  const { items, change, clear } = useBag();
+  const { items, clear } = useBag();
   const [review, set] = useState<Contact>(),
     [link, done] = useState(""),
     [busy, wait] = useState(false);
@@ -52,9 +53,11 @@ export default function Checkout({ products }: { products: Product[] }) {
       i.qty +
       " × " +
       i.p?.model +
-      " " +
+      " (" +
+      i.slug.toUpperCase() +
+      ") • Cor: " +
       i.p?.color +
-      " • " +
+      " • Tamanho: " +
       i.size +
       " • " +
       money(i.price * i.qty),
@@ -159,25 +162,8 @@ export default function Checkout({ products }: { products: Product[] }) {
         </>
       ) : (
         <>
-          {lines.map((i) => (
-            <div key={i.slug + i.size} className="row">
-              {i.p && <Photo p={i.p} />}
-              <div>
-                {i.p?.model || i.slug} {i.p?.color}
-                <small>
-                  {i.size} • {money(i.price * i.qty)}
-                </small>
-              </div>
-              {i.p &&
-              i.p.price === i.price &&
-              i.p.sizes.split(",").includes(i.size) ? (
-                <Buy p={i.p} size={i.size} />
-              ) : (
-                <button onClick={() => change(i, -i.qty)}>
-                  Remover item alterado
-                </button>
-              )}
-            </div>
+          {items.map((i) => (
+            <BagItem key={i.slug + ":" + i.size} item={i} products={products} />
           ))}
           <h2>Subtotal {total}</h2>
           <form

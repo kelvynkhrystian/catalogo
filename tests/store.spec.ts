@@ -55,9 +55,9 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
     await dialog.getByText("39/40").click();
     await dialog.getByText("Comprar", { exact: true }).click();
     await dialog.getByText("Continuar comprando").click();
+    await page.getByLabel("Sacola com 1 item").click();
     await page.getByLabel("Aumentar").first().click();
     await page.reload();
-    await page.getByLabel("Sacola com 2 itens").click();
     await page.getByLabel("Nome").fill(name);
     await page.getByLabel("WhatsApp com DDD").fill("11999999999");
     await page.getByText("Revisar pedido").click();
@@ -130,4 +130,41 @@ test("upload e publicação de produto temporário", async ({ page }) => {
       await db.asset.delete({ where: { id: p.image.split("/").pop()! } });
     }
   }
+});
+
+test("quantidade e edição ficam na sacola", async ({ page }) => {
+  await page.setViewportSize({ width: 379, height: 729 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Comprar" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("39/40").click();
+  await dialog.getByText("Comprar", { exact: true }).click();
+  await dialog.getByText("Continuar comprando").click();
+  await expect(page.locator(".counter")).toHaveCount(0);
+  await page.locator("header .bag").click();
+  await page.waitForURL("**/sacola");
+  await expect(page.locator("article")).toContainText("Código: TOP-MARINHO");
+  await page.getByLabel("Aumentar").click();
+  await expect(page.getByText(/Subtotal/)).toContainText("79,80");
+  const menu = page.locator("summary");
+  await menu.click();
+  await expect(page.getByText("Ver produto")).toHaveAttribute(
+    "href",
+    "/produto/top-marinho",
+  );
+  await page.getByText("Editar", { exact: true }).click();
+  await dialog
+    .getByRole("combobox", { name: "Cor" })
+    .selectOption("top-vermelho");
+  await dialog.getByRole("combobox", { name: "Tamanho" }).selectOption("41/42");
+  await dialog.getByText("Salvar alterações").click();
+  await page.reload();
+  await expect(page.locator("article")).toContainText("Cor: Vermelho");
+  await expect(page.locator("article")).toContainText("Tamanho: 41/42");
+  await expect(page.getByText(/Subtotal/)).toContainText("71,80");
+  await page.getByLabel("Diminuir").click();
+  await menu.click();
+
+  await page.getByText("Excluir", { exact: true }).click();
+  await expect(page.getByText("Sua sacola está vazia")).toBeVisible();
 });
