@@ -1,0 +1,1 @@
+ALTER TABLE Purchase ADD COLUMN origin VARCHAR(12) NULL;

@@ -1,25 +1,25 @@
 "use server";
 import { authorized } from "./app/login/actions";
+import { db } from "./db";
+import { range, periods, type Period } from "./finance";
 import { z } from "zod";
-const scope = globalThis as typeof globalThis & {
-  ariVisits?: Map<string, number>;
-};
-const visits = (scope.ariVisits ??= new Map<string, number>());
-function prune() {
-  const cutoff = Date.now() - 120000;
-  for (const [id, last] of visits) {
-    if (last > cutoff) break;
-    visits.delete(id);
-  }
-}
 export async function heartbeat(id: string) {
   if (!z.uuid().safeParse(id).success) return;
-  prune();
-  visits.delete(id);
-  if (visits.size < 10000) visits.set(id, Date.now());
+  const seen = new Date();
+  await db.storeVisit.upsert({
+    where: { id },
+    create: { id, seen, started: seen },
+    update: { seen },
+  });
 }
-export async function online() {
-  if (!(await authorized())) return null;
-  prune();
-  return visits.size;
+export async function online(period: Period) {
+  if (!Object.hasOwn(periods, period) || !(await authorized())) return null;
+  const now = Date.now();
+  const [live, visits] = await Promise.all([
+    db.storeVisit.count({ where: { seen: { gt: new Date(now - 120000) } } }),
+    db.storeVisit.count({
+      where: { started: { gte: new Date(range(period, now).start) } },
+    }),
+  ]);
+  return { live, visits };
 }

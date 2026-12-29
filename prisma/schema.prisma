@@ -30,6 +30,7 @@ model Asset {
 }
 
 model Product {
+  bySize String? @db.Text
   stock Int?
   slug        String  @id
   model       String
@@ -47,6 +48,7 @@ model Product {
 }
 
 model Purchase {
+  origin String? @db.VarChar(12)
   deducted Json?
   completedAt DateTime?
   simulated Boolean @default(false)
@@ -110,4 +112,17 @@ model SnapshotPart {
   data Bytes @db.LongBlob
   snapshot Snapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
   @@id([snapshotId, part])
+}
+
+model StoreVisit {
+  id String @id @db.Char(36)
+  started DateTime @default(now())
+  seen DateTime
+  @@index([started])
+  @@index([seen])
+}
+
+model Category {
+  slug String @id
+  name String @unique
 }

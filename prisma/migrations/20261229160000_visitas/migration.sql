@@ -1,0 +1,1 @@
+CREATE TABLE StoreVisit (id CHAR(36) NOT NULL PRIMARY KEY, started DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), seen DATETIME(3) NOT NULL, INDEX StoreVisit_started_idx(started), INDEX StoreVisit_seen_idx(seen)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

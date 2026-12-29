@@ -16,7 +16,7 @@ import styles from "./admin.module.scss";
 export default async function Dashboard({ selected }: { selected?: string }) {
   const period =
     (Object.keys(periods) as Period[]).find((k) => k === selected) ?? "semana";
-  const now = Date.now();
+  const now = new Date().getTime();
   const createdAt = {
     gte: new Date(range(period, now).start),
     lte: new Date(now),
@@ -82,7 +82,7 @@ export default async function Dashboard({ selected }: { selected?: string }) {
           </article>
         ))}
       </div>
-      <Online />
+      <Online key={period} period={period} />
       <div className={styles.columns}>
         <section>
           <h2>
