@@ -712,3 +712,38 @@ test("compra rápida separa variações de modelos únicos", async ({ page }) =>
   await page.goto("/sacola");
   await expect(page.locator("article")).toContainText("TOP-VERMELHO");
 });
+
+test("Análises valida, testa e remove a tag da loja", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
+  await page.setViewportSize({ width: 1350, height: 850 });
+  await page.route("https://www.googletagmanager.com/**", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: "window.dataLayer.find(a=>a[0]==='get')?.[3]('test')",
+    }),
+  );
+  await page.goto("/login");
+  await page.locator("#email").fill(process.env.E2E_EMAIL!);
+  await page.locator("#password").fill(process.env.E2E_PASSWORD!);
+  await page.getByText("Entrar").click();
+  await expect(page.locator("h1")).toHaveText("Painel geral");
+  await page.goto("/login?tab=analises");
+  const id = page.getByLabel("ID de métricas");
+  const save = page.getByText("Salvar e verificar");
+  await id.fill("invalido");
+  await save.click();
+  await expect(page.getByText(/Informe o endereço e o ID/)).toBeVisible();
+  await id.fill("G-1234567890");
+  await save.click();
+  await expect(page.getByText(/Tag ativa e respondendo/)).toBeVisible();
+  await Promise.all([
+    page.waitForEvent("load"),
+    page.getByLabel("Atualizar página").click(),
+  ]);
+  await expect(id).toHaveValue("G-1234567890");
+  await id.fill("");
+  await save.click();
+  await expect(page.getByText("Google Analytics desativado.")).toBeVisible();
+  await page.getByRole("link", { name: "Ir ao painel geral" }).click();
+  await expect(page.locator("h1")).toHaveText("Painel geral");
+});

@@ -802,3 +802,38 @@ export async function categoryAction(form: FormData) {
   }
   finish("categorias");
 }
+
+export async function saveGoogle(form: FormData) {
+  await guard();
+  const measurement = String(form.get("measurement") ?? "")
+    .trim()
+    .toUpperCase();
+  const url = String(form.get("origin") ?? "").trim();
+  const origin = process.env.APP_URL && new URL(process.env.APP_URL).origin;
+  if (!origin || (url && url.replace(/\/$/, "") !== origin))
+    return {
+      error: "Use o endereço desta loja · " + (origin || "configure APP_URL"),
+    };
+  if (measurement && (!url || !/^G-[A-Z0-9]{6,20}$/.test(measurement)))
+    return {
+      error: "Informe o endereço e o ID de métricas no formato G-XXXXXXXXXX.",
+    };
+  const data = { origin, measurement };
+  await db.$transaction([
+    measurement
+      ? db.googleAnalytics.upsert({
+          where: { id: 1 },
+          create: { id: 1, ...data },
+          update: data,
+        })
+      : db.googleAnalytics.deleteMany(),
+    db.activity.create({
+      data: {
+        title: "Google Analytics",
+        detail: measurement ? "Configuração salva" : "Integração desativada",
+      },
+    }),
+  ]);
+  revalidatePath("/", "layout");
+  return { measurement };
+}

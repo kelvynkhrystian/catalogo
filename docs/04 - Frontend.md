@@ -31,3 +31,6 @@ No menu, Na loja agora conta sessões vistas nos últimos dois minutos. Visitas 
 Na ficha de produto, Adicionar variação abre a próxima cor. No cadastro novo, salva a ficha preenchida antes de continuar. Salvar termina o cadastro. A grade de tamanhos permanece vinculada a cada cor.
 
 Análises agrupa sessões pelo início em Boa Vista. O detalhamento considera sessões novas com origem classificada. Não armazena URL de referência nem parâmetros brutos. Aberturas da ficha e da compra rápida contam uma vez por código em cada sessão. Conversão é a fração das sessões detalhadas com pedido registrado na vitrine. Abandono exige adição sem pedido e pelo menos 30 minutos sem sinal. Os campos adicionais acompanham o backup. O Search Console é um link externo.
+
+### Google Analytics 4
+Em Análises, use a origem definida em APP_URL e o ID G- do fluxo Web. Salvar com ID vazio desliga o GA4. A configuração fica no banco de cada ambiente. O teste solicita o client_id em uma vitrine isolada sem enviar page_view. Confirme a coleta no relatório Tempo real do Google.

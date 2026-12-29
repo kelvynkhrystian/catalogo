@@ -1,0 +1,1 @@
+CREATE TABLE GoogleAnalytics (id INT NOT NULL PRIMARY KEY, origin VARCHAR(191) NOT NULL, measurement VARCHAR(191) NOT NULL);

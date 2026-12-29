@@ -133,3 +133,9 @@ model Category {
   slug String @id
   name String @unique
 }
+
+model GoogleAnalytics {
+  id Int @id
+  origin String
+  measurement String
+}

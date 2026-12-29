@@ -58,7 +58,11 @@ function origin() {
   return "Outras origens";
 }
 export function signal(event?: { product?: string; added?: boolean }) {
-  if (document.hidden) return;
+  if (
+    document.hidden ||
+    (window.parent !== window && location.search === "?checkGA=1")
+  )
+    return;
   void heartbeat(visitId(), origin(), event).catch(() => {});
 }
 export function useProductView(slug: string) {

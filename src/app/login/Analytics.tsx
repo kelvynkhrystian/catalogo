@@ -1,3 +1,4 @@
+import GoogleSettings from "./GoogleSettings";
 import Link from "next/link";
 import {
   Activity,
@@ -209,6 +210,17 @@ export default async function Analytics({ selected }: { selected?: string }) {
           anteriores ao rastreamento detalhado entram apenas no total e no
           gráfico.
         </small>
+        <section>
+          <GoogleSettings
+            origin={
+              process.env.APP_URL ? new URL(process.env.APP_URL).origin : ""
+            }
+            initial={
+              (await db.googleAnalytics.findUnique({ where: { id: 1 } }))
+                ?.measurement ?? ""
+            }
+          />
+        </section>
         <section>
           <h2>
             <Globe />

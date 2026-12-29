@@ -1,3 +1,4 @@
+import GoogleTag from "../../GoogleTag";
 import { showcaseSlugs } from "../../inventory";
 import { unstable_cache } from "next/cache";
 import { db, store } from "../../db";
@@ -67,16 +68,20 @@ export default async function Page({
         ].includes(route)
   )
     notFound();
+  const google = await db.googleAnalytics.findUnique({ where: { id: 1 } });
   return (
-    <Shop
-      popular={route ? [] : await showcaseSlugs(items, orderedPairs)}
-      covers={Object.fromEntries(rows.map((c) => [c.slug, c.image]))}
-      categories={categories}
-      key={path.join("/")}
-      route={route}
-      slug={slug}
-      items={items}
-      settings={settings}
-    />
+    <>
+      {google && <GoogleTag {...google} />}
+      <Shop
+        popular={route ? [] : await showcaseSlugs(items, orderedPairs)}
+        covers={Object.fromEntries(rows.map((c) => [c.slug, c.image]))}
+        categories={categories}
+        key={path.join("/")}
+        route={route}
+        slug={slug}
+        items={items}
+        settings={settings}
+      />
+    </>
   );
 }
