@@ -34,6 +34,7 @@ export default async function Admin({
   searchParams,
 }: {
   searchParams: Promise<{
+    periodo?: string;
     recover?: string;
     categoria?: string;
     tab?: string;
@@ -43,6 +44,7 @@ export default async function Admin({
   }>;
 }) {
   const {
+    periodo,
     recover,
     categoria,
     tab: requested,
@@ -104,7 +106,7 @@ export default async function Admin({
     <div className={styles.shell}>
       <Panel key={tab} tab={tab} logo={s.logo} />
       <main className={styles.admin}>
-        {tab !== "produtos" && (
+        {tab !== "dashboard" && tab !== "produtos" && (
           <h2 className={styles.pageTitle}>
             {titles[tab as keyof typeof titles]}
           </h2>
@@ -129,7 +131,7 @@ export default async function Admin({
           )
         )}
         {tab === "dashboard" ? (
-          <Dashboard />
+          <Dashboard selected={periodo} />
         ) : tab === "backup" ? (
           <Backup>
             <Schedule />

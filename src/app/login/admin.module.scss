@@ -281,3 +281,32 @@
   text-align: center;
   padding: 13px;
 }
+.periodBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  h2.pageTitle {
+    margin: 0;
+    font-size: 23px;
+  }
+  nav {
+    display: flex;
+    padding: 3px;
+    background: #ebeef2;
+    border-radius: 14px;
+  }
+  nav a {
+    padding: 11px clamp(6px, 1.9vw, 15px);
+    font-size: 13px;
+    color: #465366;
+    border-radius: 11px;
+  }
+  nav a[aria-current] {
+    background: var(--red);
+    color: white;
+    box-shadow: 0 2px 5px #c0000020;
+  }
+}

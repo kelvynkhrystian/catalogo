@@ -1,3 +1,4 @@
+import { range, periods, type Period } from "../../finance";
 import { Online } from "../../Presence";
 import Link from "next/link";
 import {
@@ -12,16 +13,30 @@ import {
 import { db } from "../../db";
 import { money } from "../../shop";
 import styles from "./admin.module.scss";
-export default async function Dashboard() {
+export default async function Dashboard({ selected }: { selected?: string }) {
+  const period =
+    (Object.keys(periods) as Period[]).find((k) => k === selected) ?? "semana";
+  const now = Date.now();
+  const createdAt = {
+    gte: new Date(range(period, now).start),
+    lte: new Date(now),
+  };
   const [total, pending, active, sales, recent] = await Promise.all([
-    db.purchase.count({ where: { simulated: false } }),
-    db.purchase.count({ where: { simulated: false, status: "Recebido" } }),
+    db.purchase.count({ where: { createdAt, simulated: false } }),
+    db.purchase.count({
+      where: { createdAt, simulated: false, status: "Recebido" },
+    }),
     db.product.count({ where: { active: true } }),
     db.purchase.aggregate({
-      where: { simulated: false, status: "Concluído" },
+      where: {
+        simulated: false,
+        status: "Concluído",
+        OR: [{ completedAt: createdAt }, { completedAt: null, createdAt }],
+      },
       _sum: { total: true },
     }),
     db.purchase.findMany({
+      where: { createdAt },
       orderBy: { createdAt: "desc" },
       take: 4,
       select: {
@@ -41,6 +56,20 @@ export default async function Dashboard() {
   ] as const;
   return (
     <>
+      <div className={styles.periodBar}>
+        <h2 className={styles.pageTitle}>Painel</h2>
+        <nav aria-label="Período">
+          {Object.entries(periods).map(([k, v]) => (
+            <Link
+              key={k}
+              href={"/login?tab=dashboard&periodo=" + k}
+              aria-current={period === k ? "page" : undefined}
+            >
+              {v}
+            </Link>
+          ))}
+        </nav>
+      </div>
       <div className={styles.cards}>
         {cards.map(([label, value, hint, Icon]) => (
           <article key={label}>
