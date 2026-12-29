@@ -443,16 +443,34 @@ function Grid({
   const groups = byModel(catalog);
   const cards = Array.from(byModel(items).values(), (group) => group[0]);
   const rail = useRef<HTMLDivElement>(null);
+  const [position, showPosition] = useState({ index: 0, count: 0 });
+  const resumeAt = useRef(0);
   useEffect(() => {
     const el = rail.current;
     if (!highlights || !el) return;
     let start = 0,
       left = 0,
       dragging = false,
-      moved = false,
-      resume = 0;
+      moved = false;
+    const sync = () => {
+      const first = el.children[0] as HTMLElement,
+        next = el.children[1] as HTMLElement;
+      const step = next ? next.offsetLeft - first.offsetLeft : 0;
+      const count =
+        step > 0 ? Math.round((el.scrollWidth - el.clientWidth) / step) + 1 : 0;
+      const index = Math.max(
+        0,
+        Math.min(count - 1, Math.round(el.scrollLeft / (step || 1))),
+      );
+      showPosition((prev) =>
+        prev.count === count && prev.index === index ? prev : { count, index },
+      );
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    el.addEventListener("scroll", sync, { passive: true });
     const down = (e: PointerEvent) => {
-      resume = Date.now() + 10000;
+      resumeAt.current = Date.now() + 10000;
       moved = false;
       if (e.pointerType !== "mouse" || e.button !== 0) return;
       dragging = true;
@@ -483,7 +501,7 @@ function Grid({
         document.hidden ||
         document.querySelector("dialog[open]") ||
         dragging ||
-        Date.now() < resume ||
+        Date.now() < resumeAt.current ||
         el.matches(":focus-within") ||
         matchMedia("(prefers-reduced-motion: reduce)").matches
       )
@@ -504,6 +522,8 @@ function Grid({
     el.addEventListener("click", click, true);
     return () => {
       clearInterval(timer);
+      observer.disconnect();
+      el.removeEventListener("scroll", sync);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", stop);
@@ -549,6 +569,36 @@ function Grid({
           </article>
         ))}
       </div>
+      {highlights && position.count > 1 && (
+        <div
+          className={"dots " + styles.highlightDots}
+          role="group"
+          aria-label="Navegar pelos mais pedidos"
+        >
+          {Array.from({ length: position.count }, (_, i) => (
+            <button
+              type="button"
+              key={i}
+              aria-label={"Posição " + (i + 1) + " de " + position.count}
+              aria-pressed={i === position.index}
+              onClick={() => {
+                const el = rail.current;
+                if (!el) return;
+                resumeAt.current = Date.now() + 10000;
+                el.scrollTo({
+                  left:
+                    (i * (el.scrollWidth - el.clientWidth)) /
+                    (position.count - 1),
+                  behavior: matchMedia("(prefers-reduced-motion: reduce)")
+                    .matches
+                    ? "instant"
+                    : "smooth",
+                });
+              }}
+            />
+          ))}
+        </div>
+      )}
       {!highlights && cards.length > count && (
         <button className="plain" onClick={() => more(count + 8)}>
           Carregar mais produtos

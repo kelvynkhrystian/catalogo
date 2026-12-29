@@ -7,8 +7,6 @@ import Link from "next/link";
 import {
   PanelsTopLeft,
   Images,
-  Star,
-  PanelBottom,
   ChartNoAxesCombined,
   Wallet,
   ShoppingCart,
@@ -44,11 +42,7 @@ const pages = [
   ["vitrine", "Vitrine", PanelsTopLeft],
   ["configuracoes", "Configurações", Settings],
 ] as const;
-const showcase = [
-  ["banners", "Banners", Images],
-  ["destaques", "Destaques", Star],
-  ["rodape", "Rodapé", PanelBottom],
-] as const;
+const showcase = [["banners", "Banners", Images]] as const;
 const config = [
   ["configuracoes", "Geral", Settings],
   ["credenciais", "Credenciais", KeyRound],

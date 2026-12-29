@@ -479,7 +479,7 @@
   }
   :global(.cta),
   :global(.end) {
-    border-radius: 40px;
+    border-radius: 9px;
     justify-content: center;
     gap: 8px;
     width: 100%;
@@ -946,5 +946,21 @@
   }
   @media (min-width: 900px) {
     grid-auto-columns: calc((100% - 3 * var(--gap)) / 4);
+  }
+}
+
+.shop .highlightDots:global(.dots) {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 12px auto 30px;
+  z-index: 1;
+  padding: 2px 5px;
+  scrollbar-width: none;
+  button {
+    flex-shrink: 0;
   }
 }
