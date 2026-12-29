@@ -1,0 +1,94 @@
+.admin {
+  max-width: 980px;
+  margin: auto;
+  padding: 24px 14px;
+  header,
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 12px 0 24px;
+  }
+  h1 {
+    margin-right: auto;
+    font-size: 26px;
+  }
+  section {
+    padding: clamp(16px, 4vw, 34px);
+    background: white;
+    box-shadow: 0 4px 18px #10243d10;
+    border-radius: 22px;
+  }
+  form {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    margin: 20px 0;
+  }
+  header form {
+    display: block;
+    margin: 0;
+  }
+  form > h2,
+  form > p {
+    grid-column: 1/-1;
+  }
+  button,
+  a {
+    font-weight: 850;
+    color: var(--red);
+  }
+  nav a,
+  button {
+    padding: 10px 16px;
+    border-radius: 24px;
+    background: white;
+  }
+  button,
+  nav a[aria-current="true"] {
+    background: var(--red);
+    color: white;
+  }
+  details {
+    border-bottom: 1px solid #ddd;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 850;
+    padding: 18px 0;
+  }
+  label,
+  form > div {
+    min-width: 0;
+  }
+  input {
+    width: 100%;
+    height: 46px;
+  }
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--red);
+  }
+  p label {
+    display: inline;
+  }
+  p {
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 650px) {
+    form {
+      grid-template-columns: 1fr;
+    }
+    nav {
+      gap: 4px;
+    }
+    nav a {
+      font-size: 13px;
+      padding: 9px 6px;
+    }
+  }
+}
