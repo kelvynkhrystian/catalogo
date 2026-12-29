@@ -27,9 +27,15 @@ import Checkout from "./Checkout";
 type P = Product;
 import { Logo, sprite } from "./Logo";
 import { photos } from "./productPhoto";
-export function Photo({ p }: { p: Pick<P, "image" | "photo" | "color"> }) {
+export function Photo({
+  p,
+}: {
+  p: Pick<P, "image" | "photo" | "color"> & { model?: string };
+}) {
   const src = p.image || "/pares/" + photos[p.photo];
-  return <ProductPhoto key={src} src={src} alt={p.color} />;
+  return (
+    <ProductPhoto key={src} src={src} alt={p.color || p.model || "Produto"} />
+  );
 }
 
 function useBannerReady() {
@@ -375,8 +381,12 @@ function Grid({
               <Photo p={p} />
               <h3>
                 {p.model}
-                <br />
-                {p.color}
+                {p.color && (
+                  <>
+                    <br />
+                    {p.color}
+                  </>
+                )}
               </h3>
               <Price p={p} />
             </Link>
@@ -433,22 +443,26 @@ function Detail({ p: initial, items }: { p: P; items: P[] }) {
         </h1>
         <Price p={p} />
         <p>{p.description}</p>
-        <b>Cor • {p.color}</b>
-        <div className="sizes">
-          {items
-            .filter((i) => i.model === p.model)
-            .map((i) => (
-              <button
-                type="button"
-                key={i.slug}
-                onClick={() => changeColor(i)}
-                aria-current={i.slug === p.slug}
-                title={i.color}
-              >
-                <Photo p={i} />
-              </button>
-            ))}
-        </div>
+        {p.color && (
+          <>
+            <b>Cor • {p.color}</b>
+            <div className="sizes">
+              {items
+                .filter((i) => i.color && i.model === p.model)
+                .map((i) => (
+                  <button
+                    type="button"
+                    key={i.slug}
+                    onClick={() => changeColor(i)}
+                    aria-current={i.slug === p.slug}
+                    title={i.color}
+                  >
+                    <Photo p={i} />
+                  </button>
+                ))}
+            </div>
+          </>
+        )}
         <Choices key={p.slug} p={p} />
       </div>
     </section>

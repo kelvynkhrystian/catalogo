@@ -32,12 +32,14 @@ export function remaining(p: Product, size: string, items: Line[] = []) {
   );
 }
 
+export const modelKey = (p: Product) =>
+  p.color ? "model:" + p.model : "item:" + p.slug;
 export function byModel(products: Product[]) {
   const result = new Map<string, Product[]>();
   for (const p of products) {
-    const group = result.get(p.model);
+    const group = result.get(modelKey(p));
     if (group) group.push(p);
-    else result.set(p.model, [p]);
+    else result.set(modelKey(p), [p]);
   }
   return result;
 }

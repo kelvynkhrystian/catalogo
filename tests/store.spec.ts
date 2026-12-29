@@ -214,6 +214,9 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     await page.getByRole("link", { name: "Produtos", exact: true }).click();
     await page.getByRole("button", { name: "Novo produto" }).click();
     const editor = page.locator("main");
+    const variation = editor.getByRole("switch", { name: "Variações de cor" });
+    await expect(variation).not.toBeChecked();
+    await variation.click();
     for (const [k, v] of Object.entries({
       slug: code,
       model: "Teste de foto",
@@ -242,11 +245,24 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     await expect(card).toContainText("12 pares");
     await card.getByRole("button").click();
     await page.getByRole("button", { name: "Editar", exact: true }).click();
+    await expect(variation).toBeChecked();
+    await variation.click();
+    await page.locator('[name="model"]').fill("Teste de foto Azul");
     await page.locator('[name="pairs-39/40"]').fill("8");
     await page.getByRole("button", { name: "Salvar produto" }).click();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
     await page.getByRole("searchbox").fill(code);
     await expect(card).toContainText("8 pares");
+    await page.goto("/produto/" + code);
+    await expect(page.getByText(/Cor •/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "39/40" })).toBeVisible();
+    await page.goto("/login?tab=venda");
+    await page.getByRole("searchbox").fill(code);
+    await page.getByRole("button", { name: /Teste de foto Azul/ }).click();
+    await expect(page.getByText("Escolha a cor")).toHaveCount(0);
+    await expect(page.getByLabel("Quantidade")).toHaveAttribute("max", "8");
+    await page.goto("/login?tab=produtos");
+    await page.getByRole("searchbox").fill(code);
     await card.getByRole("button").click();
     await page.getByRole("button", { name: "Apagar", exact: true }).click();
     const product = page.getByRole("dialog");

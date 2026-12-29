@@ -284,3 +284,57 @@ form.editor {
     object-fit: contain;
   }
 }
+form.editor label.switchRow {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #f6f7f9;
+  border-radius: 14px;
+  padding: 14px;
+  cursor: pointer;
+  small {
+    display: block;
+    color: #56667a;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 3px;
+  }
+  input[type="checkbox"] {
+    appearance: none;
+    flex: none;
+    width: 48px;
+    height: 28px;
+    border: none;
+    border-radius: 20px;
+    padding: 3px;
+    margin: 0;
+    background: #8994a5;
+    cursor: pointer;
+    &::before {
+      content: "";
+      display: block;
+      width: 22px;
+      height: 22px;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 1px 4px #0002;
+    }
+    &:checked {
+      background: var(--red);
+    }
+    &:checked::before {
+      transform: translateX(20px);
+    }
+    &:focus-visible {
+      outline: 3px solid #1582dc;
+      outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &::before {
+        transition: transform 0.18s ease;
+      }
+    }
+  }
+}

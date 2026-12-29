@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { photos } from "../../productPhoto";
-import { byModel, grid, remaining } from "../../inventory";
+import { modelKey, byModel, grid, remaining } from "../../inventory";
 import css from "./Sale.module.scss";
 import type { Product } from "@prisma/client";
 import { useState, useRef } from "react";
@@ -69,8 +69,8 @@ export default function Sale({ products }: { products: Product[] }) {
               type="button"
               aria-pressed={!!model}
               onClick={() => {
-                selectModel(model ? "" : v.model);
-                setSlug("");
+                selectModel(model ? "" : modelKey(v));
+                setSlug(model || v.color ? "" : v.slug);
                 pick("");
                 setMessage("");
               }}
@@ -85,16 +85,21 @@ export default function Sale({ products }: { products: Product[] }) {
               />
               <span>
                 {v.model}
-                {p ? " · " + p.color : ""}
-                {p ? (
+                {p?.color ? " · " + p.color : ""}
+                {!v.color ? (
+                  <>
+                    <small>Somente tamanho · {v.slug.toUpperCase()}</small>
+                    <b>{money(v.price)}</b>
+                  </>
+                ) : p ? (
                   <>
                     <small>{p.slug.toUpperCase()}</small>
                     <b>{money(p.price)}</b>
                   </>
                 ) : (
                   <small>
-                    {models.get(v.model)?.length}{" "}
-                    {models.get(v.model)?.length === 1 ? "cor" : "cores"}
+                    {models.get(modelKey(v))?.length}{" "}
+                    {models.get(modelKey(v))?.length === 1 ? "cor" : "cores"}
                   </small>
                 )}
               </span>
@@ -103,7 +108,7 @@ export default function Sale({ products }: { products: Product[] }) {
           ))}
           {!matches.length && <p>Nenhum produto encontrado.</p>}
         </div>
-        {model && (
+        {model && variants[0]?.color && (
           <div>
             <strong>Escolha a cor</strong>
             <div className={css.swatches}>
@@ -156,13 +161,11 @@ export default function Sale({ products }: { products: Product[] }) {
         {p && !p.bySize && (
           <p>
             Informe o saldo por tamanho em{" "}
-            <Link href="/login?tab=produtos">Produtos</Link> para vender esta
-            cor.
+            <Link href="/login?tab=produtos">Produtos</Link> para registrar a
+            venda.
           </p>
         )}
-        {p && p.bySize && !size && (
-          <p>Não há mais pares disponíveis nesta cor.</p>
-        )}
+        {p && p.bySize && !size && <p>Não há mais pares disponíveis.</p>}
         {p && size && (
           <form
             key={slug + size + max}

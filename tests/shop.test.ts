@@ -1,3 +1,4 @@
+import { byModel } from "../src/inventory";
 import { it, expect } from "vitest";
 import { contact, discount, line, quote } from "../src/shop";
 import type { Product } from "@prisma/client";
@@ -42,4 +43,16 @@ it("não usa o saldo de outra numeração nem de outra cor", () => {
     quote([item], [grade, { ...p, slug: "preta", stock: 20 }]),
   ).toThrow();
   expect(quote([{ ...item, qty: 1 }], [grade]).total).toBe(3990);
+});
+
+it("separa itens sem cor das variações de mesmo modelo", () => {
+  const single = { ...p, slug: "unico", color: "" };
+  expect(
+    Array.from(
+      byModel([single, p, { ...p, slug: "rosa", color: "Rosa" }]).values(),
+    ).map((g) => g.length),
+  ).toEqual([1, 2]);
+  expect(quote([{ ...item, slug: single.slug }], [single]).rows[0].title).toBe(
+    single.model,
+  );
 });

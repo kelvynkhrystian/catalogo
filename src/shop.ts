@@ -69,7 +69,7 @@ export function quote(items: Line[], products: Product[]) {
       model: p.model,
       color: p.color,
       price: p.price,
-      title: p.model + " " + p.color,
+      title: [p.model, p.color].filter(Boolean).join(" "),
     };
   });
   const total = rows.reduce((n, r) => n + r.price * r.qty, 0);

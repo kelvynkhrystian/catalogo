@@ -90,8 +90,8 @@ export default function Checkout({
       i.p?.model +
       " (" +
       i.slug.toUpperCase() +
-      ") • Cor: " +
-      i.p?.color +
+      ")" +
+      (i.p?.color ? " • Cor: " + i.p.color : "") +
       " • Tamanho: " +
       i.size +
       " • " +

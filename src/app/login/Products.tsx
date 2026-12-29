@@ -29,6 +29,8 @@ function Editor({
   categories: Record<string, string>;
   base?: Product;
 }) {
+  const [colors, toggle] = useState(p ? !!p.color : !!base);
+  const [color, setColor] = useState(p?.color ?? "");
   const [preview, setPreview] = useState("");
   useEffect(
     () => () => {
@@ -85,15 +87,37 @@ function Editor({
         />
       </label>
       {!p && <input type="hidden" name="new" value="1" />}
-      <label>
-        Cor
+      <label className={css.switchRow}>
+        <span>
+          Variações de cor
+          <small>
+            {colors ? "Escolha de cor e tamanho" : "Somente tamanho"}
+          </small>
+        </span>
         <input
-          placeholder="Ex. Azul Marinho"
-          required
-          name="color"
-          defaultValue={p?.color}
+          type="checkbox"
+          role="switch"
+          aria-label="Variações de cor"
+          checked={colors}
+          onChange={(e) => toggle(e.target.checked)}
         />
       </label>
+      {colors ? (
+        <label>
+          Cor
+          <input
+            placeholder="Ex. Azul Marinho"
+            required
+            name="color"
+            minLength={2}
+            maxLength={60}
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+          />
+        </label>
+      ) : (
+        <input type="hidden" name="color" value="" />
+      )}
       <label>
         Código
         <input
@@ -130,7 +154,7 @@ function Editor({
         />
       </label>
       <p>
-        Estoque desta cor ·{" "}
+        {colors ? "Estoque desta cor" : "Estoque por tamanho"} ·{" "}
         {list.reduce((n, size) => n + Number(counts[size] || 0), 0)} pares
         <br />
         <small>
@@ -317,10 +341,10 @@ export default function Products({
           </h2>
           <Link href="/login?tab=produtos">Voltar</Link>
         </div>
-        {base && (
+        {base?.color && (
           <nav className={css.colors}>
             {items
-              .filter((i) => i.model === base.model)
+              .filter((i) => i.color && i.model === base.model)
               .map((i) => (
                 <Link
                   key={i.slug}
@@ -439,15 +463,19 @@ export default function Products({
               <Image
                 loading="lazy"
                 src={p.image || "/pares/" + photos[p.photo]}
-                alt={p.color}
+                alt={p.color || p.model}
                 width={150}
                 height={150}
               />
               <div>
                 <h3>
                   {p.model}
-                  <br />
-                  {p.color}
+                  {p.color && (
+                    <>
+                      <br />
+                      {p.color}
+                    </>
+                  )}
                 </h3>
                 <small>
                   Cód. {p.slug.toUpperCase()}

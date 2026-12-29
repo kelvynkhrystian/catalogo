@@ -260,7 +260,7 @@ function Card({
             <div>
               <strong>{r.model ?? r.title}</strong>
               <small>Código: {r.slug.toUpperCase()}</small>
-              <small>Cor: {r.color ?? "Não registrada"}</small>
+              {r.color && <small>Cor: {r.color}</small>}
               <small>
                 Tam. {r.size} · {r.qty} × {money(r.price)}
               </small>

@@ -272,7 +272,9 @@ export async function product(f: FormData) {
     .object({
       slug: z.string().regex(/^[a-z0-9-]{2,70}$/),
       model: z.string().trim().min(2).max(80),
-      color: z.string().trim().min(2).max(60),
+      color: z
+        .union([z.literal(""), z.string().trim().min(2).max(60)])
+        .default(""),
 
       price: cents,
       original: z.union([z.literal("").transform(() => null), cents]),
@@ -470,7 +472,7 @@ function changes(
     .join(" · ");
 }
 function productName(p: { model: string; color: string; slug: string }) {
-  return p.model + " " + p.color + " (" + p.slug + ")";
+  return [p.model, p.color].filter(Boolean).join(" ") + " (" + p.slug + ")";
 }
 export async function deleteProduct(form: FormData) {
   await guard();
@@ -516,7 +518,7 @@ async function moveStock(
     p.stock === null ||
     !r.size ||
     !p.sizes.split(",").includes(r.size) ||
-    (r.color && r.color !== p.color)
+    (r.color && p.color && r.color !== p.color)
   )
     throw Error();
   const counts = grid(p);

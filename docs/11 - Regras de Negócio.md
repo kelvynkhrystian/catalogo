@@ -7,3 +7,5 @@ Pedidos simulados não afetam estoque nem receita. Vendas diretas entram conclu�
 O financeiro usa o horário de Boa Vista. Hoje, semana iniciada na segunda, mês e ano consideram vendas pela data de conclusão e despesas pela data de lançamento. A prévia de gráficos é fictícia e não grava lançamentos.
 
 Produtos e Nova venda agrupam registros pelo modelo. Cada cor tem código, preço, foto e grade próprios. Entrega exige endereço e o inclui no PDF. Retirada omite o endereço.
+
+Variações de cor começa desligado no cadastro. Com o controle desligado, o código identifica um produto independente com estoque por tamanho. Ao salvar, a cor separada fica vazia. Inclua no nome do modelo qualquer cor que deva permanecer visível. Com o controle ligado, os códigos com o mesmo modelo e cor preenchida aparecem agrupados.

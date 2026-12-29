@@ -33,7 +33,7 @@ export default function BagItem({
   const [slug, setSlug] = useState(item.slug);
   const [size, setSize] = useState(item.size);
   const selected = products.find((v) => v.slug === slug);
-  const variants = products.filter((v) => v.model === p?.model);
+  const variants = products.filter((v) => v.color && v.model === p?.model);
   function closeMenu() {
     if (menu.current) menu.current.open = false;
   }
@@ -81,7 +81,7 @@ export default function BagItem({
         <div>
           <h3>{p?.model ?? "Produto indisponível"}</h3>
           <small>Código: {item.slug.toUpperCase()}</small>
-          <small>Cor: {p?.color ?? "Indisponível"}</small>
+          {p?.color && <small>Cor: {p.color}</small>}
           <small>Tamanho: {item.size}</small>
         </div>
       </div>
@@ -163,23 +163,25 @@ export default function BagItem({
                 <small>{money(selected.price)} por par</small>
               </div>
             </div>
-            <label>
-              Cor
-              <select
-                value={slug}
-                onChange={(e) => {
-                  const v = variants.find((v) => v.slug === e.target.value);
-                  setSlug(e.target.value);
-                  if (!v?.sizes.split(",").includes(size)) setSize("");
-                }}
-              >
-                {variants.map((v) => (
-                  <option key={v.slug} value={v.slug}>
-                    {v.color}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {selected.color && (
+              <label>
+                Cor
+                <select
+                  value={slug}
+                  onChange={(e) => {
+                    const v = variants.find((v) => v.slug === e.target.value);
+                    setSlug(e.target.value);
+                    if (!v?.sizes.split(",").includes(size)) setSize("");
+                  }}
+                >
+                  {variants.map((v) => (
+                    <option key={v.slug} value={v.slug}>
+                      {v.color}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               Tamanho
               <select value={size} onChange={(e) => setSize(e.target.value)}>
