@@ -11,7 +11,7 @@ export default async function Page({
   const [route = "", slug] = path;
   const [items, settings, rows] = await Promise.all([
     db.product.findMany({
-      where: { active: true },
+      where: { active: true, parkedBy: null },
       orderBy: [{ rank: "asc" }, { slug: "asc" }],
     }),
     store(),

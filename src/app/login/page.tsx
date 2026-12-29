@@ -107,6 +107,7 @@ export default async function Admin({
   const stock =
     tab === "geral" || tab === "categorias"
       ? await db.product.findMany({
+          where: { parkedBy: null },
           select: {
             image: true,
             photo: true,
@@ -297,6 +298,7 @@ export default async function Admin({
             }
             key={JSON.stringify([categoria, visibilidade, ok, erro])}
             items={await db.product.findMany({
+              where: { parkedBy: null },
               orderBy: [{ rank: "asc" }, { slug: "asc" }],
             })}
             category={filter?.[0] ?? ""}
@@ -306,7 +308,7 @@ export default async function Admin({
         ) : tab === "venda" ? (
           <Sale
             products={await db.product.findMany({
-              where: { active: true },
+              where: { active: true, parkedBy: null },
               orderBy: { model: "asc" },
             })}
           />

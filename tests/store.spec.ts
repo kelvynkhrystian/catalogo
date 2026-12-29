@@ -575,4 +575,26 @@ test("ficha da cor troca sem navegar no painel", async ({ page }) => {
   expect(await title.boundingBox()).toEqual(before);
   await expect(page).toHaveURL(/editar=top-amarelo/);
   expect(requests).toEqual([]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const toggle = page.getByRole("switch", { name: "Variações de cor" });
+  await toggle.click();
+  await expect(
+    page.getByRole("link", { name: "Vermelho", exact: true }),
+  ).toHaveCount(0);
+  for (const field of await page.locator('input[name^="pairs-"]').all())
+    await field.fill("5");
+  await page.getByText("Salvar produto").click();
+  await expect(page.getByText("Alterações salvas.")).toBeVisible();
+  expect(
+    await db.product.count({ where: { parkedBy: "top-amarelo" } }),
+  ).toBeGreaterThan(0);
+  await page.goto("/login?tab=produtos&editar=top-amarelo");
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(page.locator('input[name="color"]')).toHaveValue("Amarelo");
+  await page.getByText("Salvar produto").click();
+  await expect(page.getByText("Alterações salvas.")).toBeVisible();
+  expect(await db.product.count({ where: { parkedBy: "top-amarelo" } })).toBe(
+    0,
+  );
 });

@@ -51,7 +51,9 @@ export function quote(items: Line[], products: Product[]) {
   const keys = new Set<string>();
   const rows = items.map((i) => {
     const key = i.slug + ":" + i.size;
-    const p = products.find((p) => p.slug === i.slug && p.active);
+    const p = products.find(
+      (p) => p.slug === i.slug && p.active && !p.parkedBy,
+    );
     if (
       keys.has(key) ||
       !p ||

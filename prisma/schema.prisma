@@ -30,6 +30,8 @@ model Asset {
 }
 
 model Product {
+  parkedBy String?
+  savedColor String?
   bySize String? @db.Text
   stock Int?
   slug        String  @id

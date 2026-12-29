@@ -44,6 +44,12 @@ const schema = z.object({
         .object({
           slug: z.string().regex(/^[a-z0-9-]{2,70}$/),
           model: z.string().min(2).max(80),
+          parkedBy: z
+            .string()
+            .regex(/^[a-z0-9-]{2,70}$/)
+            .nullable()
+            .default(null),
+          savedColor: z.string().min(2).max(60).nullable().default(null),
           color: z.union([z.literal(""), z.string().min(2).max(60)]),
           category: categoryKey,
           price,

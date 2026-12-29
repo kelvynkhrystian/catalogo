@@ -9,3 +9,5 @@ O financeiro usa o horário de Boa Vista. Hoje, semana iniciada na segunda, mês
 Produtos e Nova venda agrupam registros pelo modelo. Cada cor tem código, preço, foto e grade próprios. Entrega exige endereço e o inclui no PDF. Retirada omite o endereço.
 
 Variações de cor começa desligado no cadastro. Com o controle desligado, o código identifica um produto independente com estoque por tamanho. Ao salvar, a cor separada fica vazia. Inclua no nome do modelo qualquer cor que deva permanecer visível. Com o controle ligado, os códigos com o mesmo modelo e cor preenchida aparecem agrupados.
+
+Ao desligar Variações de cor e salvar, somente o código escolhido permanece nas listas. As demais cores do modelo ficam pausadas, com fotos, estoque por tamanho e visibilidade preservados. Religar e salvar restaura as cores. Se o código principal for excluído, as cores pausadas voltam como produtos ocultos.

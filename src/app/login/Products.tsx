@@ -24,13 +24,14 @@ function Editor({
   p,
   categories,
   base = p,
+  colors,
 }: {
   p?: Product;
   categories: Record<string, string>;
   base?: Product;
+  colors: boolean;
 }) {
-  const [colors, toggle] = useState(p ? !!p.color : !!base);
-  const [color, setColor] = useState(p?.color ?? "");
+  const [color, setColor] = useState(p?.color || p?.savedColor || "");
   const [preview, setPreview] = useState("");
   useEffect(
     () => () => {
@@ -87,21 +88,7 @@ function Editor({
         />
       </label>
       {!p && <input type="hidden" name="new" value="1" />}
-      <label className={css.switchRow}>
-        <span>
-          Variações de cor
-          <small>
-            {colors ? "Escolha de cor e tamanho" : "Somente tamanho"}
-          </small>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label="Variações de cor"
-          checked={colors}
-          onChange={(e) => toggle(e.target.checked)}
-        />
-      </label>
+
       {colors ? (
         <label>
           Cor
@@ -307,9 +294,11 @@ export default function Products({
   function selectSheet(href: string) {
     return (event: { preventDefault: () => void }) => {
       event.preventDefault();
+      toggle(undefined);
       window.history.replaceState(null, "", href);
     };
   }
+  const [override, toggle] = useState<boolean>();
   const [q, search] = useState("");
   const [group, setGroup] = useState(category);
   const [visibility, setVisibility] = useState(initialVisibility);
@@ -362,6 +351,7 @@ export default function Products({
   const current = modal?.p;
   if (edit || variant) {
     const base = items.find((v) => v.slug === (variant || edit));
+    const colors = override ?? !!(variant || base?.color);
     return (
       <>
         <div className={css.heading}>
@@ -370,7 +360,35 @@ export default function Products({
           </h2>
           <Link href="/login?tab=produtos">Voltar</Link>
         </div>
-        {base?.color && (
+        <label className={css.switchRow}>
+          <span>
+            Variações de cor
+            <small>
+              {colors
+                ? "Escolha de cor e tamanho"
+                : base?.color || base?.savedColor
+                  ? "Ao salvar, só este item ficará disponível."
+                  : "Somente tamanho"}
+            </small>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-label="Variações de cor"
+            checked={colors}
+            onChange={(e) => {
+              if (variant && !e.target.checked) {
+                window.history.replaceState(
+                  null,
+                  "",
+                  "/login?tab=produtos&editar=" + variant,
+                );
+              }
+              toggle(e.target.checked);
+            }}
+          />
+        </label>
+        {colors && base?.color && (
           <nav className={css.colors}>
             {items
               .filter((i) => i.color && i.model === base.model)
@@ -398,6 +416,7 @@ export default function Products({
         )}
         <section ref={sheet}>
           <Editor
+            colors={colors}
             key={key}
             base={base}
             p={variant ? undefined : base}
@@ -411,7 +430,12 @@ export default function Products({
     <>
       <div className={css.heading}>
         <h2>Produtos</h2>
-        <button onClick={() => router.push("/login?tab=produtos&editar=_novo")}>
+        <button
+          onClick={() => (
+            toggle(undefined),
+            router.push("/login?tab=produtos&editar=_novo")
+          )}
+        >
           <Plus size={19} />
           Novo produto
         </button>
@@ -570,9 +594,10 @@ export default function Products({
                 {menu === p.slug && (
                   <div>
                     <button
-                      onClick={() =>
+                      onClick={() => (
+                        toggle(undefined),
                         router.push("/login?tab=produtos&editar=" + p.slug)
-                      }
+                      )}
                     >
                       <Pencil />
                       Editar

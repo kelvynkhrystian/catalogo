@@ -331,11 +331,58 @@ export async function product(f: FormData) {
         (before.bySize ?? String(before.stock)) !== f.get("previous")
       )
         throw Error();
+      if (before?.parkedBy) throw Error();
+      if (before?.color && !data.color) {
+        const paused = await tx.product.updateMany({
+          where: {
+            model: before.model,
+            slug: { not: before.slug },
+            color: { not: "" },
+            parkedBy: null,
+          },
+          data: { parkedBy: before.slug },
+        });
+        if (paused.count)
+          await tx.activity.create({
+            data: {
+              title: "Variações de cor desativadas",
+              detail:
+                before.model +
+                " · " +
+                paused.count +
+                " cores pausadas. Mantido " +
+                before.slug,
+            },
+          });
+      } else if (before?.savedColor && data.color) {
+        const restored = await tx.product.updateMany({
+          where: { parkedBy: before.slug },
+          data: { parkedBy: null, model: data.model },
+        });
+        if (restored.count)
+          await tx.activity.create({
+            data: {
+              title: "Variações de cor reativadas",
+              detail: data.model + " · " + restored.count + " cores",
+            },
+          });
+      }
       const after = adding
         ? await tx.product.create({ data: { ...data, photo: 0 } })
         : await tx.product.update({
-            where: { ...where, stock: before?.stock, bySize: before?.bySize },
-            data,
+            where: {
+              ...where,
+              parkedBy: null,
+              color: before?.color,
+              stock: before?.stock,
+              bySize: before?.bySize,
+            },
+            data: {
+              ...data,
+              savedColor: data.color
+                ? null
+                : before?.color || before?.savedColor || null,
+            },
           });
       const diff = before ? changes(before, after) : money(after.price);
       if (diff)
@@ -479,7 +526,13 @@ export async function deleteProduct(form: FormData) {
   const slug = String(form.get("slug"));
   if (!slug || form.get("confirmation") !== slug) finish("produtos", false);
   await db.$transaction(async (tx) => {
-    const removed = await tx.product.delete({ where: { slug } });
+    const removed = await tx.product.delete({
+      where: { slug, parkedBy: null },
+    });
+    await tx.product.updateMany({
+      where: { parkedBy: slug },
+      data: { parkedBy: null, active: false },
+    });
     await tx.activity.create({
       data: {
         title: "Produto excluído",

@@ -26,7 +26,7 @@ export default async function Dashboard({ selected }: { selected?: string }) {
     db.purchase.count({
       where: { createdAt, simulated: false, status: "Recebido" },
     }),
-    db.product.count({ where: { active: true } }),
+    db.product.count({ where: { active: true, parkedBy: null } }),
     db.purchase.aggregate({
       where: {
         simulated: false,
