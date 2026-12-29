@@ -1,5 +1,5 @@
 "use client";
-import { remaining } from "./inventory";
+import { byModel, modelKey, remaining } from "./inventory";
 import { Visit } from "./Presence";
 import Credits from "./Credits";
 import type { Product, Store } from "@prisma/client";
@@ -9,6 +9,8 @@ import { useShopMotion, goBack } from "./useShopMotion";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  Pause,
+  Play,
   ShoppingBag,
   ArrowRight,
   Truck,
@@ -21,7 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useBag } from "./bag";
-import { money, discount } from "./shop";
+import { inCategory, money, discount } from "./shop";
 import styles from "./shop.module.scss";
 import Checkout from "./Checkout";
 type P = Product;
@@ -70,6 +72,26 @@ function ProductPhoto({ src, alt }: { src: string; alt: string }) {
 function Hero({ ready }: { ready: boolean }) {
   const [slide, set] = useState(0);
   const hero = useRef<HTMLElement>(null);
+  const [paused, pause] = useState(true);
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => pause(motion.matches);
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
+    if (paused || !ready) return;
+    const timer = setInterval(() => {
+      if (
+        !document.hidden &&
+        !document.querySelector("dialog[open]") &&
+        !hero.current?.querySelector("a:focus-visible")
+      )
+        set((current) => (current + 1) % 3);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [paused, ready, slide]);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let stopped = false,
@@ -133,7 +155,7 @@ function Hero({ ready }: { ready: boolean }) {
         }
       >
         {slide === 0 ? (
-          <span className="beach" style={sprite(14, 111, 772, 420)} />
+          <span className="beach" style={sprite(14, 111, 772, 364)} />
         ) : (
           <div className={"campaign slide" + slide}>
             <div>
@@ -153,7 +175,14 @@ function Hero({ ready }: { ready: boolean }) {
           </div>
         )}
       </Link>
-      <div className={slide ? "dots" : "dots embedded"}>
+      <button
+        className="rotation"
+        aria-label={paused ? "Reproduzir destaques" : "Pausar destaques"}
+        onClick={() => pause(!paused)}
+      >
+        {paused ? <Play size={14} /> : <Pause size={14} />}
+      </button>
+      <div className="dots">
         {[0, 1, 2].map((n) => (
           <button
             key={n}
@@ -219,9 +248,7 @@ function Categories({
             p={
               covers[k]
                 ? { image: covers[k], photo: 0, color: label }
-                : (items.find((p) =>
-                    k === "promocoes" ? discount(p) > 0 : p.category === k,
-                  ) ?? {
+                : (items.find((p) => inCategory(p, k)) ?? {
                     photo:
                       (
                         {
@@ -323,7 +350,46 @@ function Choices({ p, close }: { p: P; close?: () => void }) {
     </>
   );
 }
-function Modal({ p, close }: { p: P; close: () => void }) {
+function Colors({
+  p,
+  variants,
+  changeColor,
+}: {
+  p: P;
+  variants: P[];
+  changeColor: (item: P) => void;
+}) {
+  if (variants.length < 2) return null;
+  return (
+    <>
+      <b>Cor • {p.color}</b>
+      <div className="sizes">
+        {variants.map((item) => (
+          <button
+            type="button"
+            key={item.slug}
+            onClick={() => changeColor(item)}
+            aria-current={item.slug === p.slug}
+            aria-label={item.color}
+            title={item.color}
+          >
+            <Photo p={item} />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+function Modal({
+  p: initial,
+  variants,
+  close,
+}: {
+  p: P;
+  variants: P[];
+  close: () => void;
+}) {
+  const [p, select] = useState(initial);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
@@ -344,26 +410,103 @@ function Modal({ p, close }: { p: P; close: () => void }) {
       }}
       ref={ref}
       onClose={close}
-      aria-label="Selecionar tamanho"
+      aria-label={
+        variants.length > 1 ? "Selecionar cor e tamanho" : "Selecionar tamanho"
+      }
     >
       <button className="close" aria-label="Fechar" onClick={dismiss}>
         <X />
       </button>
       <h2>
-        {p.model} {p.color}
+        {p.model}
+        {variants.length === 1 && p.color ? " " + p.color : ""}
       </h2>
       <Price p={p} />
-      <Choices p={p} close={dismiss} />
+      <Colors p={p} variants={variants} changeColor={select} />
+      <Choices key={p.slug} p={p} close={dismiss} />
     </dialog>
   );
 }
 function Grid({
   items,
+  catalog = items,
   highlights = false,
 }: {
   items: P[];
+  catalog?: P[];
   highlights?: boolean;
 }) {
+  const groups = byModel(catalog);
+  const cards = Array.from(byModel(items).values(), (group) => group[0]);
+  const rail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = rail.current;
+    if (!highlights || !el) return;
+    let start = 0,
+      left = 0,
+      dragging = false,
+      moved = false,
+      resume = 0;
+    const down = (e: PointerEvent) => {
+      resume = Date.now() + 10000;
+      moved = false;
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      dragging = true;
+      start = e.clientX;
+      left = el.scrollLeft;
+    };
+    const move = (e: PointerEvent) => {
+      if (!dragging || !(e.buttons & 1)) return;
+      const dx = e.clientX - start;
+      if (!moved && Math.abs(dx) < 5) return;
+      moved = true;
+      el.setPointerCapture(e.pointerId);
+      el.style.scrollSnapType = "none";
+      el.scrollLeft = left - dx;
+    };
+    const stop = () => {
+      dragging = false;
+      el.style.scrollSnapType = "";
+    };
+    const click = (e: MouseEvent) => {
+      if (moved && e.detail) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const timer = window.setInterval(() => {
+      if (
+        document.hidden ||
+        document.querySelector("dialog[open]") ||
+        dragging ||
+        Date.now() < resume ||
+        el.matches(":focus-within") ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        return;
+      const first = el.children[0] as HTMLElement;
+      const next = el.children[1] as HTMLElement;
+      if (!next || el.scrollWidth <= el.clientWidth) return;
+      const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+      el.scrollTo({
+        left: end ? 0 : el.scrollLeft + next.offsetLeft - first.offsetLeft,
+        behavior: "smooth",
+      });
+    }, 4500);
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+    el.addEventListener("click", click, true);
+    return () => {
+      clearInterval(timer);
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      el.removeEventListener("click", click, true);
+    };
+  }, [highlights, items.length]);
   const [count, more] = useState(8);
   const [selected, set] = useState<P>();
   if (!items.length)
@@ -374,8 +517,12 @@ function Grid({
     );
   return (
     <>
-      <div className={highlights ? "grid highlights" : "grid"}>
-        {items.slice(0, count).map((p) => (
+      <div
+        ref={rail}
+        onDragStart={highlights ? (e) => e.preventDefault() : undefined}
+        className={highlights ? "grid highlights" : "grid"}
+      >
+        {cards.slice(0, highlights ? cards.length : count).map((p) => (
           <article key={p.slug}>
             <Link className="info" href={"/produto/" + p.slug}>
               <Photo p={p} />
@@ -384,7 +531,11 @@ function Grid({
                 {p.color && (
                   <>
                     <br />
-                    {p.color}
+                    <small>
+                      {(groups.get(modelKey(p))?.length ?? 0) > 1
+                        ? groups.get(modelKey(p))!.length + " cores"
+                        : p.color}
+                    </small>
                   </>
                 )}
               </h3>
@@ -394,17 +545,24 @@ function Grid({
           </article>
         ))}
       </div>
-      {items.length > count && (
+      {!highlights && cards.length > count && (
         <button className="plain" onClick={() => more(count + 8)}>
           Carregar mais produtos
         </button>
       )}
-      {selected && <Modal p={selected} close={() => set(undefined)} />}
+      {selected && (
+        <Modal
+          variants={groups.get(modelKey(selected)) ?? [selected]}
+          p={selected}
+          close={() => set(undefined)}
+        />
+      )}
     </>
   );
 }
 function Detail({ p: initial, items }: { p: P; items: P[] }) {
   const [p, select] = useState(initial);
+  const variants = byModel(items).get(modelKey(p)) ?? [p];
   const [previous, setPrevious] = useState<P | null>(null);
   function changeColor(item: P) {
     if (item.slug === p.slug) return;
@@ -439,30 +597,12 @@ function Detail({ p: initial, items }: { p: P; items: P[] }) {
       <div>
         <small>Código {p.slug.toUpperCase()}</small>
         <h1>
-          {p.model} {p.color}
+          {p.model}
+          {variants.length === 1 && p.color ? " " + p.color : ""}
         </h1>
         <Price p={p} />
         <p>{p.description}</p>
-        {p.color && (
-          <>
-            <b>Cor • {p.color}</b>
-            <div className="sizes">
-              {items
-                .filter((i) => i.color && i.model === p.model)
-                .map((i) => (
-                  <button
-                    type="button"
-                    key={i.slug}
-                    onClick={() => changeColor(i)}
-                    aria-current={i.slug === p.slug}
-                    title={i.color}
-                  >
-                    <Photo p={i} />
-                  </button>
-                ))}
-            </div>
-          </>
-        )}
+        <Colors p={p} variants={variants} changeColor={changeColor} />
         <Choices key={p.slug} p={p} />
       </div>
     </section>
@@ -487,8 +627,7 @@ function Listing({
       .toLowerCase();
   const list = items.filter(
     (p) =>
-      (!filter ||
-        (filter === "promocoes" ? discount(p) > 0 : p.category === filter)) &&
+      (!filter || inCategory(p, filter)) &&
       clean([p.model, p.color, p.slug].join(" ")).includes(clean(q)),
   );
   if (sort)
@@ -529,7 +668,7 @@ function Listing({
           <option value="maior">Maior preço</option>
         </select>
       </div>
-      <Grid key={q + filter + sort} items={list} />
+      <Grid catalog={items} key={q + filter + sort} items={list} />
     </>
   );
 }
@@ -537,11 +676,13 @@ export default function Shop({
   covers,
   categories,
   items,
+  popular,
   settings,
   route,
   slug,
 }: {
   items: P[];
+  popular: string[];
   categories: Record<string, string>;
   covers: Record<string, string | null>;
   settings: Store;
@@ -638,8 +779,14 @@ export default function Shop({
                 />
               </section>
             </div>
-            <Heading name="Mais Vendidos" />
-            <Grid items={items.filter((i) => i.featured)} highlights />
+            <Heading name="Mais pedidos" />
+            <Grid
+              items={popular.flatMap((slug) =>
+                items.filter((p) => p.slug === slug),
+              )}
+              catalog={items}
+              highlights
+            />
             <Promo />
             <Heading name="Todos os produtos" to="/produtos" />
             <Grid items={items} />

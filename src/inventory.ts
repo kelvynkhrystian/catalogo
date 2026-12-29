@@ -43,3 +43,20 @@ export function byModel(products: Product[]) {
   }
   return result;
 }
+
+export async function showcaseSlugs(
+  visible: Product[],
+  loadTotals: () => Promise<[string, number][]>,
+) {
+  const manual = visible.filter((p) => p.featured);
+  if (manual.length)
+    return Array.from(byModel(manual).values(), (group) => group[0].slug);
+  const totals = new Map(await loadTotals());
+  return Array.from(byModel(visible).values(), (group) => ({
+    slug: group[0].slug,
+    pairs: group.reduce((sum, p) => sum + (totals.get(p.slug) ?? 0), 0),
+  }))
+    .sort((a, b) => b.pairs - a.pairs)
+    .slice(0, 5)
+    .map((p) => p.slug);
+}

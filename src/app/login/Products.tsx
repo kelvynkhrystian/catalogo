@@ -1,4 +1,5 @@
 "use client";
+import Submit from "./Submit";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import type { Product } from "@prisma/client";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 import { byModel, grid } from "../../inventory";
 import { photos } from "../../productPhoto";
-import { money } from "../../shop";
+import { money, inCategory } from "../../shop";
 import { product, deleteProduct } from "./actions";
 import css from "./Products.module.scss";
 function Editor({
@@ -31,6 +32,19 @@ function Editor({
   base?: Product;
   colors: boolean;
 }) {
+  const [selectedCategories, selectCategories] = useState(
+    () => base?.category.split(",") ?? [],
+  );
+  const formatPrice = (value: number) =>
+    (value / 100).toFixed(2).replace(".", ",");
+  const [price, setPrice] = useState(
+    base ? formatPrice(base.original ?? base.price) : "",
+  );
+  const [promo, setPromo] = useState(p?.original ? formatPrice(p.price) : "");
+  const normalValue = Number(price.replace(",", "."));
+  const promoValue = Number(promo.replace(",", "."));
+  const automatic = promoValue > 0 && promoValue < normalValue;
+  const invalidPromo = !!promo && !automatic;
   const [color, setColor] = useState(p?.color || p?.savedColor || "");
   const [preview, setPreview] = useState("");
   useEffect(
@@ -54,7 +68,30 @@ function Editor({
     ),
   ];
   return (
-    <form action={product} className={css.editor}>
+    <form
+      action={product}
+      className={css.editor}
+      onSubmit={(e) => {
+        if (invalidPromo) {
+          e.preventDefault();
+          e.currentTarget
+            .querySelector<HTMLInputElement>('[name="promoPrice"]')
+            ?.focus();
+          return;
+        }
+        if (
+          (!selectedCategories.length && !automatic) ||
+          selectedCategories.join(",").length > 191
+        ) {
+          e.preventDefault();
+          alert(
+            selectedCategories.length
+              ? "Limite de categorias atingido. Remova uma categoria."
+              : "Selecione ao menos uma categoria.",
+          );
+        }
+      }}
+    >
       <label className={css.picture}>
         {preview || p ? (
           <Image
@@ -121,6 +158,7 @@ function Editor({
           placeholder="Ex. Havaianas Top"
           required
           name="model"
+          readOnly={!!base && !p}
           defaultValue={base?.model}
         />
       </label>
@@ -167,34 +205,79 @@ function Editor({
         </label>
       ))}
 
+      <fieldset className={css.categories}>
+        <legend>Categorias</legend>
+        <small>Selecione uma ou mais categorias.</small>
+        <div>
+          {Object.entries(categories).map(([key, name]) => {
+            const included = selectedCategories.includes(key);
+            const auto = key === "promocoes" && automatic;
+            return (
+              <label className={css.switchRow} key={key}>
+                <span>{name}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  name="category"
+                  value={key}
+                  checked={included || auto}
+                  disabled={auto}
+                  onChange={() =>
+                    selectCategories(
+                      included
+                        ? selectedCategories.filter((c) => c !== key)
+                        : [...selectedCategories, key],
+                    )
+                  }
+                />
+                {auto && (included || !selectedCategories.length) && (
+                  <input type="hidden" name="category" value={key} />
+                )}
+              </label>
+            );
+          })}
+        </div>
+        <small>
+          {automatic
+            ? "Promoções está ativa pelo desconto."
+            : "Produtos com desconto entram em Promoções automaticamente."}
+        </small>
+      </fieldset>
       <label>
-        Categoria
-        <select name="category" defaultValue={base?.category}>
-          {Object.entries(categories)
-            .filter(([k]) => k !== "promocoes")
-            .map(([k, v]) => (
-              <option value={k} key={k}>
-                {v}
-              </option>
-            ))}
-        </select>
-      </label>
-      <label>
-        Preço de venda (R$)
-        <input
-          placeholder="39,90"
-          required
-          name="price"
-          defaultValue={base && (base.price / 100).toFixed(2)}
-        />
-      </label>
-      <label>
-        Preço anterior (R$), se em promoção
+        Preço normal (R$)
         <input
           placeholder="49,90"
-          name="original"
-          defaultValue={p?.original ? (p.original / 100).toFixed(2) : ""}
+          inputMode="decimal"
+          required
+          name="price"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
         />
+      </label>
+      <label>
+        Novo preço promocional (R$)
+        <input
+          placeholder="39,90"
+          inputMode="decimal"
+          name="promoPrice"
+          value={promo}
+          aria-describedby="promo-help"
+          aria-invalid={invalidPromo}
+          onChange={(e) => setPromo(e.target.value)}
+        />
+        <small
+          id="promo-help"
+          style={{ color: invalidPromo ? "#ba0000" : "#52647a" }}
+        >
+          {invalidPromo
+            ? "Informe um preço maior que zero e menor que o normal."
+            : automatic
+              ? "Desconto de " +
+                money(
+                  Math.round(normalValue * 100) - Math.round(promoValue * 100),
+                )
+              : "Deixe em branco para vender pelo preço normal."}
+        </small>
       </label>
       <label>
         Descrição
@@ -220,12 +303,29 @@ function Editor({
             id={"best" + p?.slug}
             type="checkbox"
             name="featured"
+            aria-describedby="showcase-help"
             defaultChecked={p?.featured}
           />
           <label htmlFor={"best" + p?.slug}>Mais vendidos</label>
         </p>
+        <small id="showcase-help" className={css.showcaseHelp}>
+          Com essa opção marcada em pelo menos um produto visível, “Mais
+          pedidos” mostra só os modelos marcados. Desmarque todos para voltar à
+          seleção automática. O relatório de vendas permanece igual.
+        </small>
       </div>
-      <button>Salvar produto</button>
+      <Submit className={css.save}>Salvar</Submit>
+      {colors && !p?.color && (
+        <div className={css.nextColor}>
+          <Submit name="nextColor" value="1">
+            <Plus size={19} />
+            Adicionar variação
+          </Submit>
+          <small>
+            Preencha a ficha. Este botão salva a cor atual e abre a próxima.
+          </small>
+        </div>
+      )}
     </form>
   );
 }
@@ -243,7 +343,7 @@ function Delete({ p }: { p: Product }) {
           autoComplete="off"
         />
       </label>
-      <button>Confirmar exclusão</button>
+      <Submit>Confirmar exclusão</Submit>
     </form>
   );
 }
@@ -336,10 +436,7 @@ export default function Products({
       normalize([p.model, p.color, p.slug].join(" ")).includes(
         normalize(q.trim()),
       ) &&
-      (!group ||
-        (group === "promocoes"
-          ? (p.original ?? 0) > p.price
-          : p.category === group)) &&
+      (!group || inCategory(p, group)) &&
       (!visibility ||
         (visibility === "active"
           ? p.active
@@ -356,7 +453,11 @@ export default function Products({
       <>
         <div className={css.heading}>
           <h2>
-            {variant ? "Nova cor" : base ? "Editar produto" : "Novo produto"}
+            {variant
+              ? "Nova variação"
+              : base
+                ? "Editar produto"
+                : "Novo produto"}
           </h2>
           <Link href="/login?tab=produtos">Voltar</Link>
         </div>
@@ -405,13 +506,16 @@ export default function Products({
                   {i.color}
                 </Link>
               ))}
-            <Link
-              prefetch={false}
-              onNavigate={selectSheet("/login?tab=produtos&cor=" + base.slug)}
-              href={"/login?tab=produtos&cor=" + base.slug}
-            >
-              + Nova cor
-            </Link>
+            {!variant && (
+              <Link
+                className={css.addColor}
+                prefetch={false}
+                onNavigate={selectSheet("/login?tab=produtos&cor=" + base.slug)}
+                href={"/login?tab=produtos&cor=" + base.slug}
+              >
+                <Plus size={18} /> Adicionar variação
+              </Link>
+            )}
           </nav>
         )}
         <section ref={sheet}>

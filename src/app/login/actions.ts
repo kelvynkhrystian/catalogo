@@ -9,7 +9,13 @@ import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import sharp from "sharp";
 import type { Prisma } from "@prisma/client";
-import { categoryKey, purchase, quote, money } from "../../shop";
+import {
+  productCategories,
+  categoryKey,
+  purchase,
+  quote,
+  money,
+} from "../../shop";
 const digest = (v: string) => createHash("sha256").update(v).digest();
 const key = "ari_admin";
 const attempts: number[] = [];
@@ -278,7 +284,7 @@ export async function product(f: FormData) {
 
       price: cents,
       original: z.union([z.literal("").transform(() => null), cents]),
-      category: categoryKey,
+      category: productCategories,
       sizes: z
         .string()
         .transform((s) =>
@@ -292,7 +298,12 @@ export async function product(f: FormData) {
         ),
       description: z.string().trim().min(4).max(1500),
     })
-    .safeParse(Object.fromEntries(f));
+    .safeParse({
+      ...Object.fromEntries(f),
+      price: f.get("promoPrice") || f.get("price"),
+      original: f.get("promoPrice") ? f.get("price") : "",
+      category: f.getAll("category").join(","),
+    });
   if (!v.success || (v.data.original && v.data.original <= v.data.price))
     finish("produtos", false);
   try {
@@ -319,7 +330,12 @@ export async function product(f: FormData) {
       image,
     };
     await db.$transaction(async (tx) => {
-      await tx.category.findUniqueOrThrow({ where: { slug: data.category } });
+      const keys = data.category.split(",");
+      if (
+        (await tx.category.count({ where: { slug: { in: keys } } })) !==
+        keys.length
+      )
+        throw Error();
       const adding = f.has("new");
       if (adding && !image) throw Error();
       const where = { slug: data.slug };
@@ -396,6 +412,8 @@ export async function product(f: FormData) {
   } catch {
     finish("produtos", false);
   }
+  if (v.data.color && f.get("nextColor") === "1")
+    finish("produtos&cor=" + v.data.slug);
   finish("produtos");
 }
 export async function status(f: FormData) {
@@ -750,7 +768,16 @@ export async function categoryAction(form: FormData) {
         if (remove) {
           if (
             !slug.startsWith("cat-") ||
-            (await tx.product.count({ where: { category: slug } }))
+            (await tx.product.count({
+              where: {
+                OR: [
+                  { category: slug },
+                  { category: { startsWith: slug + "," } },
+                  { category: { endsWith: "," + slug } },
+                  { category: { contains: "," + slug + "," } },
+                ],
+              },
+            }))
           )
             throw Error();
           await tx.category.delete({ where: { slug } });

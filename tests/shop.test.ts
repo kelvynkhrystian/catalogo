@@ -1,4 +1,4 @@
-import { byModel } from "../src/inventory";
+import { byModel, showcaseSlugs } from "../src/inventory";
 import { it, expect } from "vitest";
 import { contact, discount, line, quote } from "../src/shop";
 import type { Product } from "@prisma/client";
@@ -55,4 +55,33 @@ it("separa itens sem cor das variações de mesmo modelo", () => {
   expect(quote([{ ...item, slug: single.slug }], [single]).rows[0].title).toBe(
     single.model,
   );
+});
+
+it("usa apenas as cores marcadas como capa e agrupa o modelo sem consultar vendas", async () => {
+  const red = { ...p, slug: "red", color: "Vermelho", featured: true };
+  expect(
+    await showcaseSlugs(
+      [p, red, { ...p, slug: "pink", model: "Rosa", color: "" }],
+      async () => {
+        throw Error("ranking indevido");
+      },
+    ),
+  ).toEqual(["red"]);
+  expect(
+    await showcaseSlugs([red, { ...p, featured: true }], async () => []),
+  ).toEqual(["red"]);
+});
+it("sem marcações volta aos cinco modelos por pares pedidos", async () => {
+  const models = Array.from({ length: 6 }, (_, i) => ({
+    ...p,
+    slug: String(i),
+    model: String(i),
+    featured: false,
+  }));
+  expect(
+    await showcaseSlugs(models, async () => [
+      ["5", 9],
+      ["3", 2],
+    ]),
+  ).toEqual(["5", "3", "0", "1", "2"]);
 });

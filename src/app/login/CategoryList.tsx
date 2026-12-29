@@ -1,8 +1,10 @@
 "use client";
+import Submit from "./Submit";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Plus, Search, SlidersHorizontal, Pencil, Box, X } from "lucide-react";
+import { inCategory } from "../../shop";
 import { categoryAction } from "./actions";
 import { photos } from "../../productPhoto";
 import css from "./Products.module.scss";
@@ -41,11 +43,7 @@ export default function CategoryList({
     [preview],
   );
   function cover(id: string, custom = true) {
-    const first = products.find(
-      (p) =>
-        p.active &&
-        (id === "promocoes" ? (p.original ?? 0) > p.price : p.category === id),
-    );
+    const first = products.find((p) => p.active && inCategory(p, id));
     return (
       (custom && covers[id]) ||
       first?.image ||
@@ -65,9 +63,7 @@ export default function CategoryList({
     .map(([id, name]) => ({
       id,
       name,
-      items: products.filter((p) =>
-        id === "promocoes" ? (p.original ?? 0) > p.price : p.category === id,
-      ),
+      items: products.filter((p) => inCategory(p, id)),
     }))
     .filter(
       (r) =>
@@ -141,7 +137,7 @@ export default function CategoryList({
               </h3>
               <small>
                 {id === "promocoes"
-                  ? "Automática por desconto"
+                  ? "Manual ou por desconto"
                   : items.filter((i) => i.active).length + " na vitrine"}
               </small>
               <Link href={"/login?tab=produtos&categoria=" + id}>
@@ -231,9 +227,9 @@ export default function CategoryList({
               required
             />
           </label>
-          <button>Salvar categoria</button>
+          <Submit>Salvar categoria</Submit>
           {key.startsWith("cat-") &&
-            !products.some((p) => p.category === key) && (
+            !products.some((p) => inCategory(p, key)) && (
               <button
                 name="remove"
                 onClick={(e) => {

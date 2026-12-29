@@ -25,19 +25,23 @@ async function seed() {
     rank,
     [slug, style, color, category, price, original, photo],
   ] of data.entries()) {
+    const unique = style === "Kids" || slug === "slim-rosa";
     await db.product.upsert({
       where: { slug },
       update: {},
       create: {
         slug,
-        model: "Havaianas " + style,
-        color,
+        model:
+          "Havaianas " +
+          style +
+          (unique ? " " + color : style === "Slim" ? " Praia" : ""),
+        color: unique ? "" : color,
         category,
         price,
         original,
         photo,
         rank,
-        featured: rank < 4,
+        featured: false,
         sizes:
           style === "Kids"
             ? "23/24,25/26,27/28,29/30,31/32"

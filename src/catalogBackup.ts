@@ -1,5 +1,5 @@
 import { historySchema, restoreHistory } from "./backupHistory";
-import { categoryKey } from "./shop";
+import { categoryKey, productCategories } from "./shop";
 import { validGrid } from "./inventory";
 import { z } from "zod";
 import sharp from "sharp";
@@ -51,7 +51,7 @@ const schema = z.object({
             .default(null),
           savedColor: z.string().min(2).max(60).nullable().default(null),
           color: z.union([z.literal(""), z.string().min(2).max(60)]),
-          category: categoryKey,
+          category: productCategories,
           price,
           original: price.nullable(),
           image: media,
@@ -138,10 +138,13 @@ export async function importCatalog(input: unknown, apply: boolean) {
     schema.parse(input);
   if (version === "ari-2" && !history) throw Error();
   if (
-    products.some(
-      (p) =>
-        p.category.startsWith("cat-") &&
-        !categories.some((c) => c.slug === p.category),
+    products.some((p) =>
+      p.category
+        .split(",")
+        .some(
+          (key) =>
+            key.startsWith("cat-") && !categories.some((c) => c.slug === key),
+        ),
     )
   )
     throw Error();

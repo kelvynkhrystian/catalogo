@@ -4,6 +4,27 @@ import { z } from "zod";
 export const categoryKey = z
   .string()
   .regex(/^(feminino|masculino|infantil|cat-[a-z0-9-]{1,60})$/);
+export const productCategories = z
+  .string()
+  .max(191)
+  .refine((value) => {
+    const keys = value.split(",");
+    return (
+      new Set(keys).size === keys.length &&
+      keys.every((k) => k === "promocoes" || categoryKey.safeParse(k).success)
+    );
+  });
+
+export function inCategory(
+  p: Pick<Product, "category" | "original" | "price">,
+  key: string,
+) {
+  return (
+    p.category.split(",").includes(key) ||
+    (key === "promocoes" && (p.original ?? 0) > p.price)
+  );
+}
+
 export function groups(
   rows: { slug: string; name: string }[],
 ): Record<string, string> {
