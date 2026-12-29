@@ -18,6 +18,11 @@ export const line = z.object({
   qty: z.number().int().min(1).max(20),
   price: z.number().int().positive(),
 });
+export type OrderedItem = Line & {
+  title: string;
+  model?: string;
+  color?: string;
+};
 export type Line = z.infer<typeof line>;
 export const contact = z
   .object({
@@ -49,7 +54,13 @@ export function quote(items: Line[], products: Product[]) {
     )
       throw Error("Reveja sua sacola");
     keys.add(key);
-    return { ...i, price: p.price, title: p.model + " " + p.color };
+    return {
+      ...i,
+      model: p.model,
+      color: p.color,
+      price: p.price,
+      title: p.model + " " + p.color,
+    };
   });
   const total = rows.reduce((n, r) => n + r.price * r.qty, 0);
   if (total > 2_000_000_000) throw Error("Pedido muito grande");

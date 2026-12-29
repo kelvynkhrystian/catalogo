@@ -9,6 +9,7 @@ datasource db {
 }
 
 model Store {
+  brand String?
   storeName String @default("Ari das Havaianas")
   about String @default("Fornecedor oficial do Estado de Roraima")
   cnpj String @default("")
@@ -46,6 +47,9 @@ model Product {
 }
 
 model Purchase {
+  deducted Json?
+  completedAt DateTime?
+  simulated Boolean @default(false)
   id        String   @id
   name      String
   phone     String
@@ -76,4 +80,11 @@ model AdminAccount {
   id Int @id @default(1)
   email String @db.VarChar(254)
   passwordHash String
+}
+
+model Expense {
+ id Int @id @default(autoincrement())
+ description String
+ amount Int
+ createdAt DateTime @default(now())
 }

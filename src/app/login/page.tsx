@@ -1,3 +1,6 @@
+import Finance from "./Finance";
+import Orders from "./Orders";
+import Sale from "./Sale";
 import Backup from "./Backup";
 import { Access, Info } from "./Settings";
 import { Store, ImageIcon } from "lucide-react";
@@ -5,15 +8,17 @@ import Activity from "./Activity";
 import Login from "./Login";
 import Link from "next/link";
 import { db, store } from "../../db";
-import { authorized, settings, status } from "./actions";
+import { authorized, settings } from "./actions";
 import styles from "./admin.module.scss";
-import { categories, money } from "../../shop";
+import { categories } from "../../shop";
 import Products from "./Products";
 import Panel from "./Panel";
 import Dashboard from "./Dashboard";
 import Credits from "../../Credits";
 const titles = {
   dashboard: "Painel geral",
+  financeiro: "Financeiro",
+  venda: "Nova venda",
   pedidos: "Pedidos",
   geral: "Estoque geral",
   categorias: "Categorias",
@@ -71,6 +76,8 @@ export default async function Admin({
       "backup",
       "geral",
       "categorias",
+      "financeiro",
+      "venda",
       "pedidos",
       "produtos",
       "configuracoes",
@@ -90,7 +97,6 @@ export default async function Admin({
       ? await db.purchase.findMany({
           orderBy: { createdAt: "desc" },
           take: 21,
-          skip: (n - 1) * 20,
         })
       : [];
   return (
@@ -103,7 +109,12 @@ export default async function Admin({
           </h2>
         )}
         {ok && <p role="status">Alterações salvas.</p>}
-        {erro === "acesso" ? (
+        {erro === "saldo" ? (
+          <p role="alert">
+            Não foi possível atualizar. Confira se os itens existem e têm saldo
+            suficiente.
+          </p>
+        ) : erro === "acesso" ? (
           <p role="alert">
             Confira a senha atual, o novo valor e a confirmação. Após várias
             tentativas, aguarde um minuto.
@@ -199,27 +210,36 @@ export default async function Admin({
                 Use PNG, JPG ou WebP de até 2 MB. Para a marca, prefira PNG
                 transparente.
               </p>
-              {(["logo", "favicon", "footer"] as const).map((key, i) => (
-                <div key={key}>
-                  <label>
-                    {["Logo do cabeçalho", "Favicon", "Logo do rodapé"][i]}
-                    <input
-                      type="file"
-                      name={key}
-                      accept="image/png,image/jpeg,image/webp"
-                    />
-                  </label>
-                  {s[key] && (
-                    <p>
-                      <a href={s[key]!} target="_blank">
-                        Ver imagem
-                      </a>{" "}
-                      <input type="checkbox" id={key} name={"reset" + key} />
-                      <label htmlFor={key}>Restaurar padrão</label>
-                    </p>
-                  )}
-                </div>
-              ))}
+              {(["brand", "logo", "favicon", "footer"] as const).map(
+                (key, i) => (
+                  <div key={key}>
+                    <label>
+                      {
+                        [
+                          "Logo principal",
+                          "Logo horizontal",
+                          "Favicon",
+                          "Logo do rodapé",
+                        ][i]
+                      }
+                      <input
+                        type="file"
+                        name={key}
+                        accept="image/png,image/jpeg,image/webp"
+                      />
+                    </label>
+                    {s[key] && (
+                      <p>
+                        <a href={s[key]!} target="_blank">
+                          Ver imagem
+                        </a>{" "}
+                        <input type="checkbox" id={key} name={"reset" + key} />
+                        <label htmlFor={key}>Restaurar padrão</label>
+                      </p>
+                    )}
+                  </div>
+                ),
+              )}
             </section>
             <button>Salvar configurações</button>
           </form>
@@ -271,59 +291,29 @@ export default async function Admin({
             })}
             category={filter?.[0] ?? ""}
           />
+        ) : tab === "financeiro" ? (
+          <Finance />
+        ) : tab === "venda" ? (
+          <Sale
+            products={await db.product.findMany({
+              where: { active: true },
+              orderBy: { model: "asc" },
+            })}
+          />
         ) : (
-          <section>
-            {!orders.length && <p>Nenhum pedido recebido.</p>}
-            {orders.slice(0, 20).map((o) => (
-              <details key={o.id}>
-                <summary>
-                  #{o.id.slice(0, 8).toUpperCase()} • {o.name} •{" "}
-                  {money(o.total)} • {o.status}
-                </summary>
-                <p>
-                  {o.createdAt.toLocaleString("pt-BR", {
-                    timeZone: "America/Sao_Paulo",
-                  })}{" "}
-                  • {o.phone} • {o.address || "Retirada"}
-                </p>
-                {(
-                  o.rows as {
-                    title: string;
-                    size: string;
-                    qty: number;
-                    price: number;
-                  }[]
-                ).map((r, i) => (
-                  <p key={i}>
-                    {r.qty} × {r.title} • {r.size} • {money(r.qty * r.price)}
-                  </p>
-                ))}
-                <form action={status}>
-                  <input type="hidden" name="id" value={o.id} />
-                  <select
-                    aria-label="Situação"
-                    name="status"
-                    defaultValue={o.status}
-                  >
-                    {["Recebido", "Confirmado", "Concluído", "Cancelado"].map(
-                      (t) => (
-                        <option key={t}>{t}</option>
-                      ),
-                    )}
-                  </select>
-                  <button>Atualizar pedido</button>
-                </form>
-              </details>
-            ))}
-            {n > 1 && (
-              <Link href={"/login?tab=pedidos&page=" + (n - 1)}>
-                Anteriores{" "}
-              </Link>
-            )}
-            {orders.length > 20 && (
-              <Link href={"/login?tab=pedidos&page=" + (n + 1)}>Próximos</Link>
-            )}
-          </section>
+          <div>
+            <Orders
+              orders={orders}
+              store={s.storeName}
+              automatic={
+                !!(
+                  process.env.WHATSAPP_TOKEN &&
+                  process.env.WHATSAPP_PHONE_ID &&
+                  process.env.WHATSAPP_GRAPH_VERSION
+                )
+              }
+            />
+          </div>
         )}
       </main>
       <footer>

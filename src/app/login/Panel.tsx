@@ -2,6 +2,8 @@
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import {
+  Wallet,
+  ShoppingCart,
   DatabaseBackup,
   History,
   KeyRound,
@@ -27,6 +29,8 @@ import css from "./Panel.module.scss";
 const pages = [
   ["dashboard", "Painel geral", LayoutDashboard],
   ["pedidos", "Pedidos", ShoppingBag],
+  ["venda", "Nova venda", ShoppingCart],
+  ["financeiro", "Financeiro", Wallet],
   ["estoque", "Estoque", Boxes],
   ["configuracoes", "Configurações", Settings],
 ] as const;

@@ -144,7 +144,7 @@ test("painel privado e aparência", async ({ page }) => {
   await page.getByRole("button", { name: "Configurações" }).click();
   await page.getByRole("link", { name: "Geral", exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator("input[type=file]")).toHaveCount(3);
+  await expect(page.locator("input[type=file]")).toHaveCount(4);
   await expect(page.locator("input[type=color]")).toHaveCount(2);
   if (process.env.E2E_WRITE === "1") {
     await page.getByText("Salvar configurações").click();
@@ -343,13 +343,11 @@ test("backup protegido, prévia e restauração de catálogo", async ({ page }) 
   backup.store.storeName = "Loja temporária";
   backup.store.logo = backup.products[0].image;
   backup.products[0].stock = 24;
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "backup.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(backup)),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
   const confirm = page.getByRole("button", { name: "Confirmar importação" });
   await expect(confirm).toBeVisible();
   expect(
@@ -371,4 +369,53 @@ test("backup protegido, prévia e restauração de catálogo", async ({ page }) 
   await expect(
     page.getByRole("main").getByText("Backup importado").first(),
   ).toBeVisible();
+});
+
+test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Somente base isolada");
+  const product = await db.product.findFirstOrThrow({
+    where: { active: true, stock: { gte: 1 } },
+  });
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_EMAIL!);
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill(process.env.E2E_PASSWORD!);
+  await page.getByText("Entrar").click();
+  await page.getByText("Registrar nova venda").click();
+  await page
+    .getByRole("combobox", { name: "Produto", exact: true })
+    .selectOption(product.slug);
+  await page.getByText("Adicionar item").click();
+  await page.getByLabel("Nome", { exact: true }).fill("Cliente Simulado");
+  await page.getByLabel("Celular com DDD").fill("95000000000");
+  await page.getByText("Concluir venda e dar baixa").click();
+  await expect(
+    page.getByText("Cliente Simulado", { exact: true }),
+  ).toBeVisible();
+  const order = await db.purchase.findFirstOrThrow({
+    where: { name: "Cliente Simulado" },
+    orderBy: { createdAt: "desc" },
+  });
+  const stock = async () =>
+    (await db.product.findUniqueOrThrow({ where: { slug: product.slug } }))
+      .stock;
+  expect(await stock()).toBe(product.stock! - 1);
+  const pdf = await page.request.get("/login/pedido?id=" + order.id);
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+  await page.goto("/login?tab=financeiro");
+  await expect(
+    page.getByText("Venda #" + order.id.slice(0, 8).toUpperCase(), {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await page.goto("/login?tab=pedidos");
+  await page.getByText("Cliente Simulado", { exact: true }).first().click();
+  await page
+    .getByRole("combobox", { name: "Situação" })
+    .first()
+    .selectOption("Cancelado");
+  await page.getByText("Atualizar pedido").first().click();
+  await expect(page.getByText("Alterações salvas.")).toBeVisible();
+  expect(await stock()).toBe(product.stock);
 });

@@ -3,3 +3,4 @@
 Até 20 pares por cor e numeração e 40 linhas por pedido. O preço anterior só é aceito acima do valor atual. Mais vendidos é curadoria manual. Ocultar para suspender vendas. A disponibilidade é por tamanho anunciado, sem baixa automática. Estados Recebido, Confirmado, Concluído e Cancelado são manuais. Frete e pagamento ficam para a conversa. O botão prepara a mensagem e o usuário decide enviá-la. Não há gateway ou confirmação automática de entrega da mensagem.
 
 [[00 - Dashboard]]
+Pedidos simulados não afetam estoque nem receita. Vendas diretas entram concluídas. Ao concluir, o sistema desconta saldos cadastrados por código, bloqueia saldo insuficiente e registra produtos sem saldo cadastrado. Sair de Concluído/Entregue restitui as quantidades descontadas. O backup de catálogo não transfere pedidos nem despesas.

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Product } from "@prisma/client";
 import { useBag } from "./bag";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Contact, contact, money } from "./shop";
@@ -11,7 +11,15 @@ import { order } from "./order";
 import { toast } from "sonner";
 import BagItem from "./BagItem";
 import { MessageCircle, Download } from "lucide-react";
-export default function Checkout({ products }: { products: Product[] }) {
+export default function Checkout({
+  products,
+  name,
+  brand,
+}: {
+  products: Product[];
+  name: string;
+  brand: string | null;
+}) {
   const { items, clear } = useBag();
   const [review, set] = useState<Contact>(),
     [link, done] = useState(""),
@@ -30,6 +38,24 @@ export default function Checkout({ products }: { products: Product[] }) {
   const [snapshot, save] = useState(items);
   const list = link ? snapshot : items;
   const mode = useWatch({ control, name: "mode" });
+  const [image, setImage] = useState<File>();
+  useEffect(() => {
+    if (!link || !receipt.current) return;
+    const node = receipt.current;
+    let live = true;
+    import("html-to-image")
+      .then(({ toBlob }) =>
+        toBlob(node, { pixelRatio: 2, backgroundColor: "#fff" }),
+      )
+      .then((blob) => {
+        if (live && blob)
+          setImage(new File([blob], "pedido-ari.png", { type: "image/png" }));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [link]);
   if (!list.length)
     return (
       <section className="panel">
@@ -69,7 +95,9 @@ export default function Checkout({ products }: { products: Product[] }) {
       const result = await order({ customer: review, items, id: orderId });
       if (!result.whatsapp) return toast.error(result.error);
       const message = [
-        "Olá, Ari! Quero confirmar meu pedido *" +
+        "Olá, " +
+          name +
+          "! Quero confirmar meu pedido *" +
           orderId.slice(0, 8).toUpperCase() +
           "*.",
         "",
@@ -95,6 +123,7 @@ export default function Checkout({ products }: { products: Product[] }) {
       wait(false);
     }
   }
+
   async function download() {
     try {
       const { toPng } = await import("html-to-image");
@@ -123,7 +152,15 @@ export default function Checkout({ products }: { products: Product[] }) {
       {review ? (
         <>
           <div className="receipt" ref={receipt}>
-            <h2>Ari das Havaianas</h2>
+            {brand && (
+              <div
+                style={{
+                  background: "center/contain no-repeat url(" + brand + ")",
+                  height: 70,
+                }}
+              />
+            )}
+            <h2>{name}</h2>
             <b>Pedido {orderId.slice(0, 8).toUpperCase()}</b>
             {summary.map((s) => (
               <p key={s}>{s}</p>
@@ -145,6 +182,24 @@ export default function Checkout({ products }: { products: Product[] }) {
               >
                 <MessageCircle /> Enviar pelo WhatsApp
               </a>
+              {image && navigator.canShare?.({ files: [image] }) ? (
+                <button
+                  onClick={() =>
+                    navigator
+                      .share({
+                        files: [image],
+                        title: "Pedido " + orderId.slice(0, 8),
+                      })
+                      .catch(() => {})
+                  }
+                >
+                  Compartilhar imagem do pedido
+                </button>
+              ) : null}
+              <p>
+                Envie a imagem na conversa com a loja. O botão do WhatsApp abre
+                a mensagem preenchida.
+              </p>
               <button onClick={download}>
                 <Download /> Baixar imagem do pedido
               </button>

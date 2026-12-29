@@ -23,3 +23,4 @@ Inclui imagens do banco. Guarde também Git, public e segredos separadamente, cr
 
 [[00 - Dashboard]]
 Em Configurações → Backup exporte o catálogo JSON e confira a prévia no destino. O limite é 64 MB. A importação atualiza os códigos coincidentes e a loja. Não inclui pedidos, registros ou autenticação.
+WhatsApp da loja em Configurações → Geral. Para enviar PDF pela API da Meta configure WHATSAPP_PHONE_ID, WHATSAPP_TOKEN e WHATSAPP_GRAPH_VERSION no servidor. O número da API deve corresponder à loja. Sem essas variáveis o painel oferece anexo manual para pedidos confirmados.

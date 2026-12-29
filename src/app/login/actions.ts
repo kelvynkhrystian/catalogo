@@ -7,7 +7,8 @@ import { revalidatePath } from "next/cache";
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import sharp from "sharp";
-import { money } from "../../shop";
+import type { Prisma } from "@prisma/client";
+import { purchase, quote, money } from "../../shop";
 const digest = (v: string) => createHash("sha256").update(v).digest();
 const key = "ari_admin";
 const attempts: number[] = [];
@@ -244,6 +245,7 @@ export async function settings(f: FormData) {
   try {
     const data = {
       ...v.data,
+      brand: await upload(f, "brand"),
       logo: await upload(f, "logo"),
       favicon: await upload(f, "favicon"),
       footer: await upload(f, "footer"),
@@ -341,24 +343,53 @@ export async function status(f: FormData) {
     })
     .safeParse(Object.fromEntries(f));
   if (!v.success) finish("pedidos", false);
-  await db.$transaction(async (tx) => {
-    const where = { id: v.data.id };
-    const old = await tx.purchase.findUniqueOrThrow({ where });
-    if (old.status === v.data.status) return;
-    await tx.purchase.update({ where, data: { status: v.data.status } });
-    await tx.activity.create({
-      data: {
-        title: "Situação do pedido alterada",
-        detail:
-          "#" +
-          old.id.slice(0, 8).toUpperCase() +
-          " · " +
-          old.status +
-          " → " +
-          v.data.status,
-      },
+  try {
+    await db.$transaction(async (tx) => {
+      const old = await tx.purchase.findUniqueOrThrow({
+        where: { id: v.data.id },
+      });
+      if (old.status === v.data.status) return;
+      const complete = v.data.status === "Concluído";
+      const result = await tx.purchase.updateMany({
+        where: { id: old.id, status: old.status },
+        data: {
+          status: v.data.status,
+          completedAt: complete ? new Date() : null,
+        },
+      });
+      if (!result.count) throw Error();
+      if (!old.simulated) {
+        if (complete) await deduct(tx, old.id, old.rows as StockLine[]);
+        if (old.status === "Concluído" && Array.isArray(old.deducted)) {
+          for (const r of old.deducted as StockLine[]) {
+            const restored = await tx.product.updateMany({
+              where: { slug: r.slug, stock: { not: null } },
+              data: { stock: { increment: r.qty } },
+            });
+            if (!restored.count) throw Error();
+          }
+          await tx.purchase.update({
+            where: { id: old.id },
+            data: { deducted: [] },
+          });
+        }
+      }
+      await tx.activity.create({
+        data: {
+          title: "Situação do pedido alterada",
+          detail:
+            "#" +
+            old.id.slice(0, 8).toUpperCase() +
+            " · " +
+            old.status +
+            " → " +
+            v.data.status,
+        },
+      });
     });
-  });
+  } catch {
+    redirect("/login?tab=pedidos&erro=saldo");
+  }
   finish("pedidos");
 }
 const labels: Record<string, string> = {
@@ -380,7 +411,8 @@ const labels: Record<string, string> = {
   whatsapp: "WhatsApp",
   primaryColor: "Cor principal",
   background: "Fundo",
-  logo: "Logo",
+  brand: "Logo principal",
+  logo: "Logo horizontal",
   favicon: "Favicon",
   footer: "Rodapé",
 };
@@ -396,6 +428,7 @@ function changes(
           "description",
           "image",
           "whatsapp",
+          "brand",
           "logo",
           "favicon",
           "footer",
@@ -451,5 +484,134 @@ export async function markRead(id: number, all = false) {
   await db.activity.updateMany({
     where: { id: all ? { lte: id } : id, readAt: null },
     data: { readAt: new Date() },
+  });
+}
+type StockLine = { slug: string; qty: number };
+async function deduct(
+  tx: Prisma.TransactionClient,
+  id: string,
+  rows: StockLine[],
+) {
+  const deducted: StockLine[] = [];
+  for (const { slug, qty } of rows) {
+    const p = await tx.product.findUniqueOrThrow({ where: { slug } });
+    if (p.stock === null) continue;
+    const updated = await tx.product.updateMany({
+      where: { slug, stock: { gte: qty } },
+      data: { stock: { decrement: qty } },
+    });
+    if (!updated.count) throw Error("Estoque insuficiente");
+    deducted.push({ slug, qty });
+  }
+  await tx.purchase.update({ where: { id }, data: { deducted } });
+  await tx.activity.create({
+    data: {
+      title: "Estoque da venda",
+      detail:
+        "#" +
+        id.slice(0, 8).toUpperCase() +
+        " · " +
+        rows
+          .map(
+            (r) =>
+              r.slug +
+              " " +
+              (deducted.some((d) => d.slug === r.slug)
+                ? "−" + r.qty
+                : "sem saldo cadastrado"),
+          )
+          .join(" · "),
+    },
+  });
+}
+export async function registerSale(input: unknown) {
+  await guard();
+  const parsed = purchase.safeParse(input);
+  if (!parsed.success) return "Confira nome, celular, endereço e itens.";
+  const { id, items, customer } = parsed.data;
+  try {
+    await db.$transaction(async (tx) => {
+      const products = await tx.product.findMany({
+        where: { slug: { in: items.map((i) => i.slug) } },
+      });
+      const { rows, total } = quote(items, products);
+      await tx.purchase.create({
+        data: {
+          id,
+          name: customer.name,
+          phone: customer.phone,
+          address: customer.mode === "Entrega" ? customer.address : null,
+          rows,
+          total,
+          status: "Concluído",
+          completedAt: new Date(),
+        },
+      });
+      await deduct(tx, id, rows);
+      await tx.activity.create({
+        data: {
+          title: "Venda registrada",
+          detail: "#" + id.slice(0, 8).toUpperCase() + " · " + money(total),
+        },
+      });
+    });
+  } catch {
+    return "Venda não registrada. Confira preços, estoque e se a venda já foi salva.";
+  }
+  revalidatePath("/", "layout");
+  redirect("/login?tab=pedidos#pedido-" + id);
+}
+export async function expense(form: FormData) {
+  await guard();
+  const v = z
+    .object({ description: z.string().trim().min(2).max(120), amount: cents })
+    .safeParse(Object.fromEntries(form));
+  if (!v.success) redirect("/login?tab=financeiro&erro=dados");
+  await db.$transaction([
+    db.expense.create({ data: v.data }),
+    db.activity.create({
+      data: {
+        title: "Despesa registrada",
+        detail: v.data.description + " · " + money(v.data.amount),
+      },
+    }),
+  ]);
+  finish("financeiro");
+}
+export async function searchOrders(input: unknown) {
+  await guard();
+  const { q, state, mode, kind, page } = z
+    .object({
+      q: z.string().max(100),
+      state: z.enum(["", "Recebido", "Confirmado", "Concluído", "Cancelado"]),
+      mode: z.enum(["", "Entrega", "Retirada"]),
+      kind: z.enum(["", "real", "simulado"]),
+      page: z.number().int().positive().max(100000),
+    })
+    .parse(input);
+  const term = q.trim().replace(/^#/, "");
+  const phone = term.replace(/\D/g, "");
+  return db.purchase.findMany({
+    where: {
+      status: state || undefined,
+      simulated: kind ? kind === "simulado" : undefined,
+      address: mode ? (mode === "Entrega" ? { not: null } : null) : undefined,
+      OR: term
+        ? [
+            { name: { contains: term } },
+            { id: { startsWith: term } },
+            ...(/^[+()\d\s-]+$/.test(term) && phone
+              ? [
+                  {
+                    phone: { contains: phone.replace(/^55(?=\d{10,11}$)/, "") },
+                  },
+                ]
+              : []),
+          ]
+        : undefined,
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 21,
+    skip: (page - 1) * 20,
   });
 }

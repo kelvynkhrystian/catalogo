@@ -19,6 +19,7 @@ const schema = z.object({
     whatsapp: z.string().regex(/^55[1-9]\d{9,10}$/),
     primaryColor: color,
     background: color,
+    brand: media.nullable().optional(),
     logo: media.nullable(),
     favicon: media.nullable(),
     footer: media.nullable(),
@@ -68,6 +69,7 @@ export async function exportCatalog() {
         ).toString("base64");
     }
   const refs = [
+    store.brand ?? null,
     store.logo,
     store.footer,
     store.favicon,
@@ -92,6 +94,7 @@ export async function importCatalog(input: unknown, apply: boolean) {
   if (slugs.size !== products.length) throw Error("Códigos duplicados");
   const keys = new Set(
     [
+      store.brand ?? null,
       store.logo,
       store.footer,
       store.favicon,
@@ -149,6 +152,7 @@ export async function importCatalog(input: unknown, apply: boolean) {
         where: { id: 1 },
         data: {
           ...store,
+          brand: store.brand && path(store.brand),
           logo: store.logo && path(store.logo),
           footer: store.footer && path(store.footer),
           favicon: store.favicon && path(store.favicon),

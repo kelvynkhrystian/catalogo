@@ -1,6 +1,7 @@
 import { Online } from "../../Presence";
 import Link from "next/link";
 import {
+  Plus,
   ShoppingBag,
   Clock3,
   Package,
@@ -13,17 +14,23 @@ import { money } from "../../shop";
 import styles from "./admin.module.scss";
 export default async function Dashboard() {
   const [total, pending, active, sales, recent] = await Promise.all([
-    db.purchase.count(),
-    db.purchase.count({ where: { status: "Recebido" } }),
+    db.purchase.count({ where: { simulated: false } }),
+    db.purchase.count({ where: { simulated: false, status: "Recebido" } }),
     db.product.count({ where: { active: true } }),
     db.purchase.aggregate({
-      where: { status: "Concluído" },
+      where: { simulated: false, status: "Concluído" },
       _sum: { total: true },
     }),
     db.purchase.findMany({
       orderBy: { createdAt: "desc" },
       take: 4,
-      select: { id: true, status: true, total: true },
+      select: {
+        simulated: true,
+        name: true,
+        id: true,
+        status: true,
+        total: true,
+      },
     }),
   ]);
   const cards = [
@@ -57,11 +64,24 @@ export default async function Dashboard() {
           </h2>
           {recent.length ? (
             recent.map((o) => (
-              <div className={styles.row} key={o.id}>
-                #{o.id.slice(0, 8).toUpperCase()}
-                <span>{o.status}</span>
+              <Link
+                className={styles.row}
+                key={o.id}
+                href={"/login?tab=pedidos#pedido-" + o.id}
+              >
+                <div>
+                  {o.name}
+                  <br />
+                  <small>
+                    #{o.id.slice(0, 8).toUpperCase()}
+                    {o.simulated ? " · Simulação" : ""}
+                  </small>
+                </div>
+                <span>
+                  {o.status === "Concluído" ? "Concluído/Entregue" : o.status}
+                </span>
                 <b>{money(o.total)}</b>
-              </div>
+              </Link>
             ))
           ) : (
             <div className={styles.empty}>
@@ -72,6 +92,11 @@ export default async function Dashboard() {
         </section>
         <section>
           <h2>Acesso rápido</h2>
+          <Link className={styles.row} href="/login?tab=venda">
+            <Plus size={19} />
+            Registrar nova venda
+            <ChevronRight size={17} />
+          </Link>
           <Link className={styles.row} href="/login?tab=produtos">
             <Package size={19} />
             Gerenciar produtos

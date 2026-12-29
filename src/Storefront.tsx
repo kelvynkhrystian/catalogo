@@ -606,7 +606,11 @@ export default function Shop({
         ) : route === "produto" ? (
           <Detail p={items.find((i) => i.slug === slug)!} items={items} />
         ) : route === "sacola" ? (
-          <Checkout products={items} />
+          <Checkout
+            products={items}
+            name={settings.storeName}
+            brand={settings.brand}
+          />
         ) : (
           <Listing items={items} route={route} />
         )}
