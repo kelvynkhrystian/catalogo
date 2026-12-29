@@ -7,7 +7,7 @@ import type { Product } from "@prisma/client";
 import { visitId } from "./Presence";
 import { useBag } from "./bag";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Contact, contact, money } from "./shop";
@@ -18,7 +18,7 @@ import { MessageCircle, Download } from "lucide-react";
 import Image from "next/image";
 import { photos } from "./productPhoto";
 import css from "./Receipt.module.scss";
-const message = "Olá, verifique meu pedido!";
+
 async function renderReceipt(node: HTMLDivElement) {
   const [{ toBlob }] = await Promise.all([
     import("html-to-image"),
@@ -68,26 +68,6 @@ export default function Checkout({
   const [snapshot, save] = useState(items);
   const list = link ? snapshot : items;
   const mode = useWatch({ control, name: "mode" });
-  const [image, setImage] = useState<File>();
-  const [failed, fail] = useState(false);
-  const [retry, setRetry] = useState(false);
-  const canShare =
-    !!image && !!navigator.canShare?.({ files: [image], text: message });
-  useEffect(() => {
-    if (!review || !receipt.current) return;
-    const node = receipt.current;
-    let live = true;
-    renderReceipt(node)
-      .then((file) => {
-        if (live) setImage(file);
-      })
-      .catch(() => {
-        if (live) fail(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [review, list, products, logo]);
   if (!list.length)
     return (
       <section className="panel">
@@ -113,22 +93,6 @@ export default function Checkout({
         ),
   );
   const total = money(list.reduce((n, i) => n + i.price * i.qty, 0));
-  async function send(url: string) {
-    setRetry(false);
-    if (image && canShare) {
-      try {
-        await navigator.share({ files: [image], text: message });
-        return;
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
-          setRetry(true);
-          return;
-        }
-      }
-    }
-    if (image) saveImage(image);
-    window.location.assign(url);
-  }
   async function submit() {
     if (!review || busy) return;
     wait(true);
@@ -139,6 +103,28 @@ export default function Checkout({
       );
       if (!result.whatsapp) return toast.error(result.error);
       save(items);
+      const message = [
+        "Olá, verifique meu pedido!",
+        "*Pedido #" + orderId.slice(0, 8).toUpperCase() + "*",
+        ...lines.map(({ qty, p, slug, size, price }) =>
+          [
+            "*" + qty + " × " + p?.model + "*",
+            "Código: " + slug.toUpperCase(),
+            p?.color ? "Cor: " + p.color : "",
+            "Tamanho: " + size,
+            money(price * qty),
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        ),
+        "*Total: " + total + "*\n" + review.mode,
+        result.path
+          ? "Ver pedido com fotos\n" +
+            new URL(result.path, location.origin).href
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
       const url =
         "https://wa.me/" +
         result.whatsapp +
@@ -147,7 +133,7 @@ export default function Checkout({
       done(url);
       clear();
       toast.success("Pedido registrado");
-      await send(url).catch(() => setRetry(true));
+      window.location.assign(url);
     } catch {
       toast.error("Falha de conexão. Tente novamente.");
     } finally {
@@ -159,10 +145,7 @@ export default function Checkout({
     if (downloading) return;
     setDownloading(true);
     try {
-      const file = image ?? (await renderReceipt(receipt.current!));
-      setImage(file);
-      fail(false);
-      saveImage(file);
+      saveImage(await renderReceipt(receipt.current!));
     } catch {
       toast.error(
         "Não foi possível baixar a imagem. Use a impressão do navegador.",
@@ -239,20 +222,7 @@ export default function Checkout({
           <p>Disponibilidade, frete e pagamento a combinar com a loja.</p>
           {link ? (
             <>
-              <p role="status">
-                {retry
-                  ? "O pedido já foi salvo. Você pode tentar compartilhar novamente."
-                  : "Pedido salvo. Confirme o envio no WhatsApp."}
-              </p>
-              {retry && (
-                <button
-                  className="cta whatsapp"
-                  onClick={() => send(link).catch(() => setRetry(true))}
-                >
-                  <MessageCircle />
-                  Tentar compartilhar novamente
-                </button>
-              )}
+              <p role="status">Pedido salvo. Confirme o envio no WhatsApp.</p>
               <details>
                 <summary>Precisa de ajuda com o envio?</summary>
                 <a
@@ -263,10 +233,12 @@ export default function Checkout({
                 >
                   Abrir conversa da loja
                 </a>
-                <small>Baixe a imagem e anexe na conversa com {name}.</small>
+                <small>
+                  Você também pode guardar uma cópia do pedido de {name}.
+                </small>
                 <button
                   aria-busy={downloading}
-                  disabled={downloading || (!failed && !image)}
+                  disabled={downloading}
                   onClick={download}
                 >
                   <Download /> Baixar imagem do pedido
@@ -277,31 +249,21 @@ export default function Checkout({
             <>
               <button
                 className="cta whatsapp"
-                aria-busy={busy || (!image && !failed)}
-                disabled={busy || invalid || (!image && !failed)}
+                aria-busy={busy}
+                disabled={busy || invalid}
                 onClick={submit}
               >
                 <MessageCircle />
                 {busy
                   ? "Registrando…"
-                  : !image && !failed
-                    ? "Preparando imagem…"
-                    : "Registrar pedido e enviar pelo WhatsApp"}
+                  : "Registrar pedido e enviar pelo WhatsApp"}
               </button>
               <small>
-                {canShare
-                  ? "Escolha o WhatsApp e o contato de " +
-                    name +
-                    " para enviar a imagem."
-                  : failed
-                    ? "Imagem indisponível. A conversa da loja abrirá com a saudação."
-                    : "A imagem será baixada para você anexar na conversa da loja."}
+                O resumo inclui um link com fotos, válido por 7 dias.
               </small>
               <button
                 disabled={busy}
                 onClick={() => {
-                  setImage(undefined);
-                  fail(false);
                   set(undefined);
                 }}
               >

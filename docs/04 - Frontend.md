@@ -37,3 +37,6 @@ Em Análises, use a origem definida em APP_URL e o ID G- do fluxo Web. Salvar co
 
 ### Vitrine
 Banners independentes no início, meio e fim, com ordem por arraste ou setas, links e horários de Boa Vista. A vitrine consulta os ativos ao abrir a página. Sem mídia ativa, exibe os originais. Limite de 8 MB por envio e 64 MB no backup completo. Destaques compartilha a seleção manual de Produtos. Rodapé compartilha os dados de Configurações.
+
+### Pedido pelo WhatsApp
+A sacola abre a conversa cadastrada com resumo em texto e link /pedido/[token] no domínio da vitrine. O acesso por link dura sete dias e omite dados pessoais. Os links gerados em localhost só funcionam na máquina local.

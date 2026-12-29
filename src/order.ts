@@ -1,4 +1,6 @@
 "use server";
+import { randomBytes } from "node:crypto";
+import { photos } from "./productPhoto";
 import { z } from "zod";
 import { isDeepStrictEqual } from "node:util";
 import { db, log, store } from "./db";
@@ -22,10 +24,26 @@ export async function order(input: unknown, visit?: string) {
       rows,
       total,
     };
+    const include = { publicLink: { select: { token: true, expires: true } } };
     const saved = await db.$transaction(async (tx) => {
-      const existing = await tx.purchase.findUnique({ where: { id } });
+      const existing = await tx.purchase.findUnique({ where: { id }, include });
       if (existing) return existing;
-      const created = await tx.purchase.create({ data: record });
+      const created = await tx.purchase.create({
+        data: {
+          ...record,
+          publicLink: {
+            create: {
+              token: randomBytes(16).toString("hex"),
+              expires: new Date(Date.now() + 7 * 86400000),
+              pictures: rows.map((row) => {
+                const p = products.find((p) => p.slug === row.slug)!;
+                return p.image || "/pares/" + photos[p.photo];
+              }),
+            },
+          },
+        },
+        include,
+      });
       await tx.activity.create({
         data: {
           title: "Novo pedido",
@@ -50,7 +68,13 @@ export async function order(input: unknown, visit?: string) {
         })
         .catch(() => log("visita.falha"));
     log("pedido.registrado");
-    return { whatsapp };
+    return {
+      whatsapp,
+      path:
+        saved.publicLink && saved.publicLink.expires > new Date()
+          ? "/pedido/" + saved.publicLink.token
+          : null,
+    };
   } catch {
     log("pedido.falha");
     return {

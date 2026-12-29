@@ -50,6 +50,7 @@ model Product {
 }
 
 model Purchase {
+  publicLink OrderLink?
   origin String? @db.VarChar(12)
   deducted Json?
   completedAt DateTime?
@@ -152,4 +153,13 @@ model Banner {
   seconds Int
   mime String
   data Bytes @db.MediumBlob
+}
+
+model OrderLink {
+  token String @id @db.Char(32)
+  orderId String @unique
+  order Purchase @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  expires DateTime
+  pictures Json
+  @@index([expires])
 }

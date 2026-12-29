@@ -1,0 +1,8 @@
+CREATE TABLE OrderLink (
+ token CHAR(32) NOT NULL PRIMARY KEY,
+ orderId VARCHAR(191) NOT NULL UNIQUE,
+ expires DATETIME(3) NOT NULL,
+ pictures JSON NOT NULL,
+ INDEX OrderLink_expires_idx(expires),
+ CONSTRAINT OrderLink_orderId_fkey FOREIGN KEY(orderId) REFERENCES Purchase(id) ON DELETE CASCADE ON UPDATE CASCADE
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

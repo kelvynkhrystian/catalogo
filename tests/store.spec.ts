@@ -67,7 +67,7 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
     const dialog = page.getByRole("dialog");
     await dialog.getByText("39/40").click();
     await dialog.getByText("Comprar", { exact: true }).click();
-    await dialog.getByText("Continuar comprando").click();
+    await expect(dialog).toBeHidden();
     await page.getByLabel("Sacola com 1 item").click();
     await page.getByLabel("Aumentar").first().click();
     await page.reload();
@@ -79,20 +79,18 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
     await page.getByText("Revisar pedido").click();
     await expect(page.locator(".receipt")).toContainText("79,80");
 
-    await page.evaluate(() =>
-      Object.defineProperty(navigator, "canShare", { value: () => false }),
+    await page.route("https://wa.me/**", (route) =>
+      route.fulfill({ status: 204 }),
     );
-    await page.route("https://wa.me/**", (route) => route.abort());
     const opening = page.waitForRequest("https://wa.me/**");
-    const download = page.waitForEvent("download");
     await page.getByText("Registrar pedido").click();
     const store = await db.store.findUniqueOrThrow({ where: { id: 1 } });
-    expect((await opening).url()).toBe(
-      "https://wa.me/" +
-        store.whatsapp +
-        "?text=" +
-        encodeURIComponent("Olá, verifique meu pedido!"),
-    );
+    const target = new URL((await opening).url());
+    expect(target.pathname).toBe("/" + store.whatsapp);
+    const text = target.searchParams.get("text")!;
+    expect(text).toContain("Código: TOP-MARINHO");
+    expect(text).toContain("Retirada");
+    expect(text).toContain("\n\n");
     expect(await db.purchase.count({ where: { name, total: 7980 } })).toBe(1);
     expect(
       await db.storeVisit.count({
@@ -104,6 +102,9 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
       }),
     ).toBeGreaterThan(0);
 
+    await page.getByText("Precisa de ajuda com o envio?").click();
+    const download = page.waitForEvent("download");
+    await page.getByText("Baixar imagem").click();
     await (await download).saveAs(test.info().outputPath("pedido.png"));
     expect((await download).suggestedFilename()).toBe("pedido-ari.png");
   } finally {
@@ -357,9 +358,10 @@ test("quantidade e edição ficam na sacola", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Comprar" }).first().click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Continuar comprando")).toHaveCount(0);
   await dialog.getByText("39/40").click();
   await dialog.getByText("Comprar", { exact: true }).click();
-  await dialog.getByText("Continuar comprando").click();
+  await expect(dialog).toBeHidden();
   await expect(page.locator(".counter")).toHaveCount(0);
   await page.locator("header .bag").click();
   await page.waitForURL("**/sacola");
@@ -560,6 +562,10 @@ test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: /Kids Dinossauros/ }),
   ).toBeVisible();
+  await page
+    .getByLabel(/^Opções de /)
+    .first()
+    .click();
   await expect(page.getByRole("button", { name: /^Remover / })).toBeVisible();
   await page.getByLabel("Nome", { exact: true }).fill("Cliente Simulado");
   await page.getByLabel("Celular com DDD").fill("95000000000");
@@ -715,7 +721,7 @@ test("compra rápida separa variações de modelos únicos", async ({ page }) =>
   await expect(dialog).toContainText("35,90");
   await dialog.getByText("39/40").click();
   await dialog.getByText("Comprar", { exact: true }).click();
-  await dialog.getByText("Continuar comprando").click();
+  await expect(dialog).toBeHidden();
   for (const name of ["Slim Rosa", "Kids Dinossauros"]) {
     await open(name);
     await expect(dialog).toContainText(name);
@@ -814,25 +820,19 @@ test("Vitrine gerencia banners e links", async ({ page }) => {
   }
 });
 
-test("compartilha entrega com foto e saudação curta", async ({ page }) => {
+test("resumo com link público de entrega e expiração", async ({ page }) => {
   test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "canShare", { value: () => true });
-    Object.defineProperty(navigator, "share", {
-      value: async ({ files, text }: ShareData) => {
-        document.body.dataset.caption = text;
-        document.body.dataset.file = files?.[0]?.type;
-      },
-    });
-  });
+  await page.route("https://wa.me/**", (route) =>
+    route.fulfill({ status: 204 }),
+  );
   const name = "Cliente de teste";
   await page.goto("/");
   await page.getByRole("button", { name: "Comprar" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("39/40").click();
   await dialog.getByText("Comprar", { exact: true }).click();
-  await dialog.getByText("Continuar comprando").click();
+  await expect(dialog).toBeHidden();
   await page.getByLabel("Sacola com 1 item").click();
   await page.getByLabel("Nome").fill(name);
   await page.getByLabel("WhatsApp com DDD").fill("11999999999");
@@ -840,15 +840,27 @@ test("compartilha entrega com foto e saudação curta", async ({ page }) => {
   await page.getByLabel("Endereço").fill("Rua de Teste, 123");
   await page.getByText("Revisar pedido").click();
   await expect(page.locator(".receipt")).toContainText("Rua de Teste, 123");
+  const opening = page.waitForRequest("https://wa.me/**");
   await page.getByText("Registrar pedido").click();
-  await expect(
-    page.getByText("Pedido registrado", { exact: true }).first(),
-  ).toBeVisible();
-  await expect(page.locator("body")).toHaveAttribute(
-    "data-caption",
-    "Olá, verifique meu pedido!",
-  );
-  await expect(page.locator("body")).toHaveAttribute("data-file", "image/png");
+  const msg = new URL((await opening).url()).searchParams.get("text")!;
+  const url = msg.split("\n").at(-1)!;
+  expect(url).toContain("/pedido/");
+  await page.goto(url);
+  await expect(page.locator("h1")).toContainText("Pedido #");
+  await expect(page.locator("main")).toContainText("Entrega");
+  await expect(page.locator("main img")).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("publico.png"),
+    fullPage: true,
+  });
+  await expect(page.locator("body")).not.toContainText("Rua de Teste");
+  await expect(page.locator("body")).not.toContainText("11999999999");
+  await expect(page.locator("body")).not.toContainText(name);
+  await db.orderLink.update({
+    where: { token: url.split("/").at(-1)! },
+    data: { expires: new Date(0) },
+  });
+  expect((await page.request.get(url)).status()).toBe(404);
   const purchase = await db.purchase.findFirstOrThrow({
     where: { name },
     orderBy: { createdAt: "desc" },
