@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { Product } from "@prisma/client";
 import { useBag } from "./bag";
-import { Photo } from "./Storefront";
+
 import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
