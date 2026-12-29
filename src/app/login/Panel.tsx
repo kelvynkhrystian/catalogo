@@ -2,6 +2,8 @@
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import {
+  DatabaseBackup,
+  History,
   KeyRound,
   Info,
   Boxes,
@@ -31,6 +33,8 @@ const pages = [
 const config = [
   ["configuracoes", "Geral", Settings],
   ["credenciais", "Credenciais", KeyRound],
+  ["backup", "Backup", DatabaseBackup],
+  ["registros", "Registros", History],
   ["info", "Info", Info],
 ] as const;
 const inventory = [

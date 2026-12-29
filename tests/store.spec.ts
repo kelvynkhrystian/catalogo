@@ -216,7 +216,7 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     await product.getByRole("button", { name: "Confirmar exclusão" }).click();
     await expect(product).toBeHidden();
     await expect(
-      page.getByRole("article").filter({hasText:code.toUpperCase()}),
+      page.getByRole("article").filter({ hasText: code.toUpperCase() }),
     ).toHaveCount(0);
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
     expect(
@@ -319,4 +319,56 @@ test("cor vira apenas a foto e mantém a página", async ({ page }) => {
   await page.getByRole("button", { name: "Comprar" }).click();
   await page.getByText("Ver sacola").click();
   await expect(page.locator("main")).toContainText("Vermelho");
+});
+
+test("backup protegido, prévia e restauração de catálogo", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
+  expect((await page.request.get("/login/backup")).status()).toBe(401);
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_EMAIL!);
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill(process.env.E2E_PASSWORD!);
+  await page.getByText("Entrar").click();
+  await page.getByRole("button", { name: "Configurações" }).click();
+  await page.getByRole("link", { name: "Backup", exact: true }).click();
+  await expect(page.getByText("Baixar backup")).toBeVisible();
+  const result = await page.request.get("/login/backup");
+  expect(result.ok()).toBeTruthy();
+  const backup = await result.json();
+  expect(backup.products.length).toBeGreaterThan(0);
+  expect(backup.assets[backup.products[0].image]).toBeTruthy();
+  expect(backup.store.passwordHash).toBeUndefined();
+  const original = backup.store.storeName;
+  backup.store.storeName = "Loja temporária";
+  backup.store.logo = backup.products[0].image;
+  backup.products[0].stock = 24;
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+  const confirm = page.getByRole("button", { name: "Confirmar importação" });
+  await expect(confirm).toBeVisible();
+  expect(
+    (await db.store.findUniqueOrThrow({ where: { id: 1 } })).storeName,
+  ).toBe(original);
+  await confirm.click();
+  await expect(page.getByText(/Backup importado\. Confira/)).toBeVisible();
+  const store = await db.store.findUniqueOrThrow({ where: { id: 1 } });
+  expect(store.storeName).toBe("Loja temporária");
+  expect((await page.request.get(store.logo!)).ok()).toBeTruthy();
+  expect(
+    (
+      await db.product.findUniqueOrThrow({
+        where: { slug: backup.products[0].slug },
+      })
+    ).stock,
+  ).toBe(24);
+  await page.goto("/login?tab=registros");
+  await expect(
+    page.getByRole("main").getByText("Backup importado").first(),
+  ).toBeVisible();
 });

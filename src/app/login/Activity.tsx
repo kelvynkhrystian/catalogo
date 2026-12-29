@@ -14,7 +14,13 @@ import { useEffect, useState, useCallback } from "react";
 import { activityFeed, markRead } from "./actions";
 import css from "./Activity.module.scss";
 
-export default function Activity({ page }: { page?: number }) {
+export default function Activity({
+  page,
+  records = false,
+}: {
+  page?: number;
+  records?: boolean;
+}) {
   const [feed, setFeed] = useState<Awaited<ReturnType<typeof activityFeed>>>();
   const [error, setError] = useState(false);
   const refresh = useCallback(async () => {
@@ -103,12 +109,26 @@ export default function Activity({ page }: { page?: number }) {
       {page ? (
         <div className={css.head}>
           {page > 1 && (
-            <Link href={"/login?tab=notificacoes&page=" + (page - 1)}>
+            <Link
+              href={
+                "/login?tab=" +
+                (records ? "registros" : "notificacoes") +
+                "&page=" +
+                (page - 1)
+              }
+            >
               Anteriores
             </Link>
           )}
           {feed?.more && (
-            <Link href={"/login?tab=notificacoes&page=" + (page + 1)}>
+            <Link
+              href={
+                "/login?tab=" +
+                (records ? "registros" : "notificacoes") +
+                "&page=" +
+                (page + 1)
+              }
+            >
               Próximas
             </Link>
           )}

@@ -1,3 +1,4 @@
+import Backup from "./Backup";
 import { Access, Info } from "./Settings";
 import { Store, ImageIcon } from "lucide-react";
 import Activity from "./Activity";
@@ -19,6 +20,8 @@ const titles = {
   configuracoes: "Configurações",
   credenciais: "Credenciais",
   info: "Info",
+  backup: "Backup",
+  registros: "Registros",
   notificacoes: "Notificações",
 };
 export default async function Admin({
@@ -64,6 +67,8 @@ export default async function Admin({
       "credenciais",
       "info",
       "notificacoes",
+      "registros",
+      "backup",
       "geral",
       "categorias",
       "pedidos",
@@ -113,6 +118,10 @@ export default async function Admin({
         )}
         {tab === "dashboard" ? (
           <Dashboard />
+        ) : tab === "backup" ? (
+          <Backup />
+        ) : tab === "registros" ? (
+          <Activity key={n} page={n} records />
         ) : tab === "notificacoes" ? (
           <Activity key={n} page={n} />
         ) : tab === "credenciais" ? (

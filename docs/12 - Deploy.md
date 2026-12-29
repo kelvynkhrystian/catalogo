@@ -22,3 +22,4 @@ C:\xampp\mysql\bin\mysqldump.exe -u USUARIO -p --single-transaction --hex-blob -
 Inclui imagens do banco. Guarde também Git, public e segredos separadamente, criptografados. Faça cópia diária com rotação. Teste em base vazia separada abrindo o cliente mysql nessa base e executando `SOURCE C:/Backups/ari.sql`. Confira contagens, fotos e pedidos antes de qualquer troca. Revise espaço, erros, ativos sem referência e atualizações mensalmente.
 
 [[00 - Dashboard]]
+Em Configurações → Backup exporte o catálogo JSON e confira a prévia no destino. O limite é 64 MB. A importação atualiza os códigos coincidentes e a loja. Não inclui pedidos, registros ou autenticação.

@@ -1,0 +1,181 @@
+import { z } from "zod";
+import sharp from "sharp";
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { db } from "./db";
+import { photos } from "./productPhoto";
+
+const media = z.string().regex(/^\/media\/[a-zA-Z0-9_-]{1,100}$/);
+const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+const price = z.int().positive().max(99999999);
+const schema = z.object({
+  version: z.literal("ari-1"),
+  created: z.iso.datetime(),
+  store: z.object({
+    storeName: z.string().min(1).max(100),
+    about: z.string().max(191),
+    cnpj: z.string().regex(/^(?:[A-Z0-9]{12}[0-9]{2})?$/),
+    instagram: z.string().regex(/^[A-Za-z0-9_.]{0,30}$/),
+    whatsapp: z.string().regex(/^55[1-9]\d{9,10}$/),
+    primaryColor: color,
+    background: color,
+    logo: media.nullable(),
+    favicon: media.nullable(),
+    footer: media.nullable(),
+  }),
+  products: z
+    .array(
+      z
+        .object({
+          slug: z.string().regex(/^[a-z0-9-]{2,70}$/),
+          model: z.string().min(2).max(80),
+          color: z.string().min(2).max(60),
+          category: z.enum(["feminino", "masculino", "infantil"]),
+          price,
+          original: price.nullable(),
+          image: media,
+          photo: z
+            .int()
+            .min(0)
+            .max(photos.length - 1),
+          description: z.string().min(4).max(1500),
+          sizes: z
+            .string()
+            .max(191)
+            .regex(/^\d{2}(\/\d{2})?(,\d{2}(\/\d{2})?)*$/),
+          featured: z.boolean(),
+          active: z.boolean(),
+          rank: z.int32(),
+          stock: z.int().min(0).max(9999999).nullable(),
+        })
+        .refine((p) => !p.original || p.original > p.price),
+    )
+    .max(5000),
+  assets: z.record(media, z.string().max(6000000).base64()),
+});
+export async function exportCatalog() {
+  const [store, products] = await db.$transaction([
+    db.store.findUniqueOrThrow({ where: { id: 1 } }),
+    db.product.findMany({ orderBy: { rank: "asc" } }),
+  ]);
+  const assets: Record<string, string> = {};
+  for (const p of products)
+    if (!p.image) {
+      p.image = "/media/local-" + p.photo;
+      if (!assets[p.image])
+        assets[p.image] = (
+          await readFile("public/pares/" + photos[p.photo])
+        ).toString("base64");
+    }
+  const refs = [
+    store.logo,
+    store.footer,
+    store.favicon,
+    ...products.map((p) => p.image),
+  ].filter((s): s is string => !!s && !assets[s]);
+  for (const id of new Set(refs)) {
+    const a = await db.asset.findUniqueOrThrow({ where: { id: id.slice(7) } });
+    assets[id] = Buffer.from(a.data).toString("base64");
+  }
+  return schema.parse({
+    version: "ari-1",
+    created: new Date().toISOString(),
+    store,
+    products,
+    assets,
+  });
+}
+
+export async function importCatalog(input: unknown, apply: boolean) {
+  const { store, products, assets, created } = schema.parse(input);
+  const slugs = new Set(products.map((p) => p.slug));
+  if (slugs.size !== products.length) throw Error("Códigos duplicados");
+  const keys = new Set(
+    [
+      store.logo,
+      store.footer,
+      store.favicon,
+      ...products.map((p) => p.image),
+    ].filter((v): v is string => !!v),
+  );
+  const images = new Map<
+    string,
+    { id: string; data: Uint8Array<ArrayBuffer> }
+  >();
+  for (const key of keys) {
+    const bytes = Buffer.from(assets[key], "base64");
+    const img = sharp(bytes, { limitInputPixels: 16000000 });
+    const meta = await img.metadata();
+    if (!["png", "jpeg", "webp"].includes(meta.format))
+      throw Error("Formato inválido");
+    const data =
+      meta.format === "webp" && meta.width <= 1200 && meta.height <= 1200
+        ? await img.stats().then(() => bytes)
+        : await img
+            .resize({
+              width: 1200,
+              height: 1200,
+              fit: "inside",
+              withoutEnlargement: true,
+            })
+            .webp({ quality: 94 })
+            .toBuffer();
+    images.set(key, {
+      id: createHash("sha256").update(data).digest("hex"),
+      data: new Uint8Array(data),
+    });
+  }
+  const existing = await db.product.count({
+    where: { slug: { in: [...slugs] } },
+  });
+  const summary = {
+    name: store.storeName,
+    created,
+    added: products.length - existing,
+    updated: existing,
+    images: images.size,
+  };
+  if (!apply) return summary;
+  const path = (key: string) => "/media/" + images.get(key)!.id;
+  await db.$transaction(
+    async (tx) => {
+      for (const image of images.values())
+        await tx.asset.upsert({
+          where: { id: image.id },
+          update: {},
+          create: image,
+        });
+      await tx.store.update({
+        where: { id: 1 },
+        data: {
+          ...store,
+          logo: store.logo && path(store.logo),
+          footer: store.footer && path(store.footer),
+          favicon: store.favicon && path(store.favicon),
+        },
+      });
+      for (const p of products) {
+        const data = { ...p, image: path(p.image) };
+        await tx.product.upsert({
+          where: { slug: p.slug },
+          create: data,
+          update: data,
+        });
+      }
+      await tx.activity.create({
+        data: {
+          title: "Backup importado",
+          detail:
+            store.storeName +
+            " · " +
+            products.length +
+            " produtos · " +
+            images.size +
+            " imagens",
+        },
+      });
+    },
+    { timeout: 60000 },
+  );
+  return summary;
+}
