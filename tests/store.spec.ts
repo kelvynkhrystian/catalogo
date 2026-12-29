@@ -9,12 +9,25 @@ for (const width of [390, 768, 1280]) {
     await expect(
       page.getByRole("heading", { name: "Categorias" }),
     ).toBeVisible();
-    await expect(page.locator(".highlights article:visible")).toHaveCount(
-      width < 900 ? 2 : 4,
-    );
+    const cards = page.locator(".highlights article");
+    if (process.env.E2E_WRITE === "1") await expect(cards).toHaveCount(5);
+    const capacity = width < 900 ? 2 : 4;
+    const total = await cards.count();
+    await cards.first().scrollIntoViewIfNeeded();
+    await expect(cards.nth(Math.min(total, capacity) - 1)).toBeInViewport();
+
     await expect(
       page.locator('[href="/favoritos"], [aria-label^="Favoritar"]'),
     ).toHaveCount(0);
+    if (total > capacity) {
+      await expect(cards.nth(capacity)).not.toBeInViewport();
+      const box = (await cards.nth(1).boundingBox())!;
+      await page.mouse.move(box.x + 30, box.y + 30);
+      await page.mouse.down();
+      await page.mouse.move(12, box.y + 30, { steps: 8 });
+      await page.mouse.up();
+      await expect(cards.nth(capacity)).toBeInViewport();
+    }
     const photo = page.locator("article img").first();
     await expect
       .poll(() => photo.evaluate((el) => (el as HTMLImageElement).naturalWidth))
@@ -27,8 +40,7 @@ for (const width of [390, 768, 1280]) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    await page.getByText("Carregar mais produtos").click();
-    await expect(page.locator("article")).toHaveCount(15);
+    await expect(page.locator(".grid:not(.highlights) article")).toHaveCount(6);
   });
 }
 test("filtros e cores sem favoritos", async ({ page }) => {
@@ -36,8 +48,8 @@ test("filtros e cores sem favoritos", async ({ page }) => {
   await page.getByLabel("Buscar").fill("lilas");
   await expect(page.locator("article")).toHaveCount(1);
   await page.locator("article .info").click();
-  await page.getByTitle("Rosa").click();
-  await expect(page.locator("h1")).toContainText("Rosa");
+  await page.getByTitle("Turquesa").click();
+  await expect(page.getByText("Cor • Turquesa")).toBeVisible();
   await expect(
     page.locator('[href="/favoritos"], [aria-label^="Favoritar"]'),
   ).toHaveCount(0);
@@ -138,8 +150,8 @@ test("painel privado e aparência", async ({ page }) => {
   if (process.env.E2E_WRITE === "1") {
     await expect(
       page
-        .getByText("Navegadores ativos nos últimos 2 min")
-        .locator("../..")
+        .getByRole("complementary")
+        .getByTitle("Navegadores ativos nos últimos 2 min")
         .locator("strong"),
     ).toHaveText(/^[1-9]\d*$/);
   }
@@ -147,7 +159,9 @@ test("painel privado e aparência", async ({ page }) => {
     page.getByRole("link", { name: "Semana", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "Hoje", exact: true }).click();
-  await expect(page.getByText("Visitas · Hoje")).toBeVisible();
+  await expect(
+    page.getByRole("complementary").getByText("Visitas · Hoje"),
+  ).toBeVisible();
   await page.goto("/login?tab=info");
   await expect(
     page.getByText("Kelvyn Khrystian", { exact: true }),
@@ -228,11 +242,22 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     }))
       await editor.locator("[name=" + k + "]").fill(v);
     await editor.locator('[name="pairs-39/40"]').fill("12");
+    await editor.getByRole("switch", { name: "Feminino" }).check();
+    await editor.getByRole("switch", { name: "Promoções" }).check();
+    await editor.locator('[name="promoPrice"]').fill("32,90");
     await editor.locator("[type=file]").setInputFiles("public/referencia.png");
-    await editor.getByText("Salvar produto").click();
+    await editor.getByRole("button", { name: "Adicionar variação" }).click();
+    await expect(
+      editor.getByRole("heading", { name: "Nova variação" }),
+    ).toBeVisible();
+    await expect(editor.locator('[name="model"]')).toHaveValue("Teste de foto");
+    await expect(editor.locator('[name="color"]')).toHaveValue("");
+    await expect(editor.locator('[name="slug"]')).toHaveValue("");
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
     const p = await db.product.findUniqueOrThrow({ where: { slug: code } });
-    expect(p.price).toBe(3890);
+    expect(p.price).toBe(3290);
+    expect(p.original).toBe(3890);
+    expect(p.category.split(",").sort()).toEqual(["feminino", "promocoes"]);
     expect((await page.request.get(p.image!)).headers()["content-type"]).toBe(
       "image/webp",
     );
@@ -246,10 +271,19 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     await card.getByRole("button").click();
     await page.getByRole("button", { name: "Editar", exact: true }).click();
     await expect(variation).toBeChecked();
+    await expect(
+      editor.getByRole("switch", { name: "Promoções" }),
+    ).toBeChecked();
+    await expect(
+      editor.getByRole("switch", { name: "Feminino" }),
+    ).toBeChecked();
     await variation.click();
+    await expect(editor.locator('[name="price"]')).toHaveValue("38,90");
+    await expect(editor.locator('[name="promoPrice"]')).toHaveValue("32,90");
+    await editor.locator('[name="promoPrice"]').fill("");
     await page.locator('[name="model"]').fill("Teste de foto Azul");
     await page.locator('[name="pairs-39/40"]').fill("8");
-    await page.getByRole("button", { name: "Salvar produto" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
     await page.getByRole("searchbox").fill(code);
     await expect(card).toContainText("8 pares");
@@ -362,7 +396,7 @@ test("cor vira apenas a foto e mantém a página", async ({ page }) => {
   await page.getByTitle("Vermelho", { exact: true }).click();
   await expect(photo.locator("[data-flip=true]")).toBeVisible();
   await expect(page.locator("[data-flow=outgoing]")).toHaveCount(0);
-  await expect(page.locator("h1")).toContainText("Vermelho");
+  await expect(page.getByText("Cor • Vermelho")).toBeVisible();
   await expect(photo.locator("img")).toHaveCount(1);
   await expect(photo.locator("img")).toHaveAttribute("alt", "Vermelho");
   expect(
@@ -389,10 +423,28 @@ test("backup protegido, prévia e restauração de catálogo", async ({ page }) 
   await expect(page.getByText("Baixar backup")).toBeVisible();
   const copy = page.locator('main a[href*="/login/backup?id="]').first();
   await expect(copy).toBeVisible();
-  const downloaded = await page.request.get((await copy.getAttribute("href"))!);
+  const file = page.waitForEvent("download");
+  await page.getByText("Baixar backup").click();
+  expect((await file).suggestedFilename()).toMatch(/^catalogo-.*[.]json$/);
+  const href = (await copy.getAttribute("href"))!;
+  const downloaded = await page.request.get(href);
+  const remove = page.getByRole("button", { name: /Excluir cópia de/ }).first();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await remove.click();
+  await expect(copy).toHaveAttribute("href", href);
+  page.once("dialog", (dialog) => dialog.accept());
+  await remove.click();
+  await expect(page.locator('main a[href="' + href + '"]')).toHaveCount(0);
+  expect((await page.request.get(href)).status()).toBe(404);
   expect((await downloaded.json()).products.length).toBeGreaterThan(0);
   await page.getByLabel("Frequência").selectOption("7");
   await page.getByText("Salvar agendamento").click();
+  await expect
+    .poll(
+      async () =>
+        (await db.backupSchedule.findUniqueOrThrow({ where: { id: 1 } })).days,
+    )
+    .toBe(7);
   await expect(page.getByText("Alterações salvas.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Frequência")).toHaveValue("7");
@@ -473,6 +525,12 @@ test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
   await expect(page.getByLabel("Quantidade")).toHaveAttribute("max", "1");
   await expect(page.locator("select[name=size] option")).toHaveCount(2);
   await page.getByText("Adicionar item").click();
+  await expect(page.getByRole("searchbox")).toHaveValue("");
+  await expect(page.locator("select[name=size]")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Kids Dinossauros/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Remover / })).toBeVisible();
   await page.getByLabel("Nome", { exact: true }).fill("Cliente Simulado");
   await page.getByLabel("Celular com DDD").fill("95000000000");
   const mode = page.getByLabel("Recebimento");
@@ -511,6 +569,17 @@ test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
     .getByRole("combobox", { name: "Situação" })
     .first()
     .selectOption("Cancelado");
+  const pdfButton = page.getByText("Baixar PDF do pedido").first();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const downloadPdf = page.waitForEvent("download");
+  await pdfButton.click();
+  await expect(pdfButton.locator("svg")).toHaveCSS(
+    "animation-name",
+    "actionSpin",
+  );
+  expect((await downloadPdf).suggestedFilename()).toContain(".pdf");
+  await expect(pdfButton).toHaveAttribute("aria-busy", "false");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByText("Atualizar pedido").first().click();
   await expect(page.getByText("Alterações salvas.")).toBeVisible();
   expect(await stock()).toBe(product.stock);
@@ -583,7 +652,7 @@ test("ficha da cor troca sem navegar no painel", async ({ page }) => {
   ).toHaveCount(0);
   for (const field of await page.locator('input[name^="pairs-"]').all())
     await field.fill("5");
-  await page.getByText("Salvar produto").click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText("Alterações salvas.")).toBeVisible();
   expect(
     await db.product.count({ where: { parkedBy: "top-amarelo" } }),
@@ -592,9 +661,37 @@ test("ficha da cor troca sem navegar no painel", async ({ page }) => {
   await expect(toggle).not.toBeChecked();
   await toggle.click();
   await expect(page.locator('input[name="color"]')).toHaveValue("Amarelo");
-  await page.getByText("Salvar produto").click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText("Alterações salvas.")).toBeVisible();
   expect(await db.product.count({ where: { parkedBy: "top-amarelo" } })).toBe(
     0,
   );
+});
+
+test("compra rápida separa variações de modelos únicos", async ({ page }) => {
+  await page.goto("/produtos");
+  const dialog = page.getByRole("dialog");
+  const open = async (name: string) =>
+    page
+      .locator("article")
+      .filter({ hasText: name })
+      .getByText("Comprar")
+      .click();
+  await open("Havaianas Top");
+  await expect(dialog.getByTitle("Azul Marinho")).toBeVisible();
+  await dialog.getByText("39/40").click();
+  await dialog.getByTitle("Vermelho").click();
+  await expect(dialog.getByText("Selecione o tamanho")).toBeDisabled();
+  await expect(dialog).toContainText("35,90");
+  await dialog.getByText("39/40").click();
+  await dialog.getByText("Comprar", { exact: true }).click();
+  await dialog.getByText("Continuar comprando").click();
+  for (const name of ["Slim Rosa", "Kids Dinossauros"]) {
+    await open(name);
+    await expect(dialog).toContainText(name);
+    await expect(dialog.getByText(/Cor •/)).toHaveCount(0);
+    await dialog.getByLabel("Fechar").click();
+  }
+  await page.goto("/sacola");
+  await expect(page.locator("article")).toContainText("TOP-VERMELHO");
 });

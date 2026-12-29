@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { heartbeat, online } from "./visitorActions";
-import { Users } from "lucide-react";
+import { Users, ChartNoAxesColumn } from "lucide-react";
 import { periods, type Period } from "./finance";
 import css from "./Presence.module.scss";
 export function Visit() {
@@ -35,38 +35,50 @@ export function Visit() {
   }, []);
   return null;
 }
-export function Online({ period }: { period: Period }) {
-  const [count, setCount] = useState<{ live: number; visits: number } | null>(
-    null,
-  );
+export function usePresence(selected?: string) {
+  const period =
+    (Object.keys(periods) as Period[]).find((k) => k === selected) ?? "semana";
+  const [count, setCount] = useState<{
+    live: number;
+    visits: number;
+    period: Period;
+  } | null>(null);
   useEffect(() => {
+    let active = true;
     const update = () => {
       if (!document.hidden)
         void online(period)
-          .then(setCount)
-          .catch(() => setCount(null));
+          .then((value) => {
+            if (active) setCount(value ? { ...value, period } : null);
+          })
+          .catch(() => {
+            if (active) setCount(null);
+          });
     };
     update();
     const timer = setInterval(update, 20000);
-    return () => clearInterval(timer);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, [period]);
+  return { period, count: count?.period === period ? count : null };
+}
+export function Online({ period, count }: ReturnType<typeof usePresence>) {
   return (
-    <>
-      <div className={css.online}>
-        <Users size={20} />
-        <div>
-          Na loja agora<small>Navegadores ativos nos últimos 2 min</small>
-        </div>
+    <div className={css.online} data-presence="" aria-label="Visitas da loja">
+      <div title="Navegadores ativos nos últimos 2 min">
+        <Users size={17} />
+        <span>Na loja agora</span>
         <strong>{count?.live ?? "—"}</strong>
       </div>
-      <div className={css.online}>
-        <Users size={20} />
-        <div>
-          Visitas · {periods[period]}
-          <small>Nova visita após 30 min de inatividade</small>
-        </div>
+      <div title="Nova visita após 30 minutos sem sinal">
+        <ChartNoAxesColumn size={17} />
+        <span>Visitas · {periods[period]}</span>
         <strong>{count?.visits ?? "—"}</strong>
       </div>
-    </>
+    </div>
   );
 }

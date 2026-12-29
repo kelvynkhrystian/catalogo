@@ -265,3 +265,75 @@
     paint-order: stroke fill;
   }
 }
+
+@media (min-width: 1024px) {
+  .side {
+    background: linear-gradient(
+      var(--red) 12%,
+      color-mix(in srgb, var(--red), black 22%)
+    );
+    color: white;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    border-right: 1px solid #ffffff30;
+    .brand {
+      justify-content: center;
+      min-height: 58px;
+      border-bottom: 1px solid #ffffff40;
+      padding-bottom: 18px;
+    }
+    .mark {
+      width: 92%;
+      background: transparent;
+    }
+    .mark :global(.logo) {
+      filter: grayscale(1) contrast(2);
+    }
+    .mark :global(.custom) {
+      filter: brightness(0) invert(1);
+    }
+    .links {
+      nav {
+        gap: 7px;
+      }
+      a,
+      button {
+        background: #72000030;
+        color: white;
+        min-height: 44px;
+        padding: 11px 14px;
+      }
+      nav a:not([aria-current]):hover,
+      button:enabled:hover,
+      > a:hover,
+      button[aria-expanded="true"] {
+        background: #81000078;
+      }
+      nav a[aria-current] {
+        background: white;
+        color: #bc0000;
+        box-shadow: 0 3px 12px #64000038;
+      }
+      > a,
+      form button {
+        border-color: #ffffff60;
+        background: transparent;
+      }
+      .sub {
+        border-color: #ffffff55;
+        gap: 3px;
+      }
+      .sub :is(a, button) {
+        padding: 8px 10px;
+        min-height: 38px;
+      }
+      button:disabled {
+        color: #ffdbdb;
+      }
+      small {
+        background: #ffffff24;
+        color: white;
+      }
+    }
+  }
+}

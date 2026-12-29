@@ -16,6 +16,16 @@ O painel inicia na semana de Boa Vista. Visitas são sessões iniciadas no perí
 
 Use loading="lazy" nas fotos de produtos, categorias, banners promocionais e prévias do painel. Reserve o espaço da imagem antes de carregar. Na vitrine, mantenha o skeleton até o carregamento ou erro, sem atrasos artificiais. Preserve a entrada em sequência e respeite movimento reduzido.
 
-Estoque geral usa quatro blocos clicáveis. Visíveis e Ocultos abrem Produtos com filtro. O lápis em Categorias permite alterar nome e capa, inclusive em Promoções. A seleção de itens em promoção continua automática. Uma capa personalizada acompanha o backup. A opção de foto automática usa um produto visível quando disponível.
+Estoque geral usa quatro blocos clicáveis. Visíveis e Ocultos abrem Produtos com filtro. O lápis em Categorias permite alterar nome e capa, inclusive em Promoções. Cada produto aceita várias categorias. Promoções pode ser marcada manualmente e também inclui preços promocionais menores que o normal. Limpar o preço promocional restaura o preço normal. Uma capa personalizada acompanha o backup. A opção de foto automática usa um produto visível quando disponível.
 
 Identidade visual usa uma logo horizontal de 1200 × 180 px para cabeçalho, login, imagem de pedido e PDF. Favicon de 128 × 128 px e marca do rodapé de 912 × 400 px são separados.
+
+A vitrine agrupa cores ativas pelo nome do modelo. Na compra rápida, trocar a foto da cor atualiza o preço e limpa o tamanho. Com variações desligadas, o nome completo identifica o item e o cliente escolhe só o tamanho. Exemplos locais incluem Slim Rosa e Kids Dinossauros.
+
+Mais pedidos soma pares por modelo, sem pedidos cancelados ou simulados. O resultado é atualizado sob demanda a cada minuto. Sem marcações, a vitrine exibe até cinco modelos. Se houver produtos visíveis marcados como Mais vendidos, apenas os modelos marcados entram no carrossel, em ordem de catálogo. O relatório de estoque continua independente.
+
+Estoque → Geral mostra um relatório por data de criação do pedido em Boa Vista. Só os concluídos entram no ranking. A prévia de simulações é separada. A partir de 1024 px, Nova venda exibe o seletor à esquerda e o cliente e os itens à direita.
+
+No menu, Na loja agora conta sessões vistas nos últimos dois minutos. Visitas conta sessões iniciadas no período do painel. A loja envia um sinal a cada 40 segundos quando visível e o menu consulta a contagem a cada 20 segundos. Abas do mesmo perfil compartilham a sessão pelo armazenamento local. Após 30 minutos sem atividade da aba visível, a próxima visita recebe outro identificador.
+
+Na ficha de produto, Adicionar variação abre a próxima cor. No cadastro novo, salva a ficha preenchida antes de continuar. Salvar termina o cadastro. A grade de tamanhos permanece vinculada a cada cor.

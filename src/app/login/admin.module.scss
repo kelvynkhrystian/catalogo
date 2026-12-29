@@ -59,7 +59,7 @@
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  background: var(--sand);
+  background: white;
   color: #1b1b1e;
   footer {
     color: #65656b;
@@ -80,7 +80,8 @@
   }
   section,
   article {
-    border: 1px solid #e6e6e6;
+    border: var(--card-border);
+    box-shadow: var(--card-shadow);
     border-radius: 16px;
     background: white;
     padding: clamp(16px, 2vw, 24px);
@@ -240,7 +241,6 @@
   section {
     display: grid;
     gap: 16px;
-    box-shadow: 0 4px 14px #10243d06;
   }
   h2 {
     justify-content: flex-start;
@@ -295,7 +295,9 @@
   nav {
     display: flex;
     padding: 3px;
-    background: #ebeef2;
+    border: var(--card-border);
+    box-shadow: var(--card-shadow);
+    background: white;
     border-radius: 14px;
   }
   nav a {
@@ -324,11 +326,11 @@
     padding: clamp(12px, 4vw, 21px);
     border-radius: 19px;
     background: white;
-    border: 1px solid #e2e6eb;
+    border: var(--card-border);
+    box-shadow: var(--card-shadow);
     color: #10243d;
     font-size: clamp(14px, 3.9vw, 17px);
     line-height: 1.15;
-    box-shadow: 0 4px 12px #10243d06;
     span {
       display: flex;
       align-items: center;
@@ -385,10 +387,29 @@
     color: var(--red);
   }
 }
-.admin a.backupLink {
-  min-height: 69px;
-  padding: 10px 14px;
+.admin .copyRow {
+  display: flex;
+  align-items: center;
   border: 1px solid #e7e9ed;
+  border-radius: 14px;
+  padding-right: 10px;
+  form { display: block; }
+  button {
+    display: grid;
+    place-items: center;
+    background: #fff1f1;
+    color: var(--red);
+    padding: 0;
+    width: 42px;
+    height: 42px;
+    &:hover { background: #ffdfdf; }
+  }
+}
+.admin a.backupLink {
+  flex: 1;
+  min-height: 69px;
+  padding: 10px;
+  border: 0;
   border-radius: 14px;
   svg {
     background: #fff1f1;

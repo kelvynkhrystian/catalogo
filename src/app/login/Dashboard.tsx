@@ -1,5 +1,4 @@
 import { range, periods, type Period } from "../../finance";
-import { Online } from "../../Presence";
 import Link from "next/link";
 import {
   Plus,
@@ -82,7 +81,6 @@ export default async function Dashboard({ selected }: { selected?: string }) {
           </article>
         ))}
       </div>
-      <Online key={period} period={period} />
       <div className={styles.columns}>
         <section>
           <h2>

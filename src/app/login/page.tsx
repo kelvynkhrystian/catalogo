@@ -1,3 +1,7 @@
+import StockReport from "./StockReport";
+import { stockReport } from "../../stockReport";
+import { range } from "../../finance";
+import Submit from "./Submit";
 import Artwork from "./Artwork";
 import Schedule from "./Schedule";
 import Finance from "./Finance";
@@ -109,12 +113,34 @@ export default async function Admin({
       ? await db.product.findMany({
           where: { parkedBy: null },
           select: {
+            slug: true,
+            model: true,
+            color: true,
             image: true,
             photo: true,
             category: true,
             active: true,
             original: true,
             price: true,
+          },
+        })
+      : [];
+  const now = new Date().getTime();
+  const history =
+    tab === "geral"
+      ? await db.purchase.findMany({
+          where: {
+            createdAt: {
+              gte: new Date(
+                Math.min(range("ano", now).start, range("semana", now).start),
+              ),
+            },
+          },
+          select: {
+            status: true,
+            rows: true,
+            createdAt: true,
+            simulated: true,
           },
         })
       : [];
@@ -128,7 +154,7 @@ export default async function Admin({
       : [];
   return (
     <div className={styles.shell}>
-      <Panel key={tab} tab={tab} logo={s.logo} />
+      <Panel selected={periodo} key={tab} tab={tab} logo={s.logo} />
       <main className={styles.admin}>
         {tab !== "categorias" && tab !== "dashboard" && tab !== "produtos" && (
           <h2 className={styles.pageTitle}>
@@ -243,43 +269,54 @@ export default async function Admin({
                 />
               ))}
             </section>
-            <button>Salvar configurações</button>
+            <Submit>Salvar configurações</Submit>
           </form>
         ) : tab === "geral" ? (
-          <nav className={styles.stockGrid} aria-label="Atalhos de estoque">
-            {(
-              [
-                ["Produtos cadastrados", stock.length, Boxes, "produtos"],
+          <>
+            <nav className={styles.stockGrid} aria-label="Atalhos de estoque">
+              {(
                 [
-                  "Visíveis na loja",
-                  stock.filter((p) => p.active).length,
-                  Eye,
-                  "produtos&visibilidade=active",
-                ],
-                [
-                  "Ocultos",
-                  stock.filter((p) => !p.active).length,
-                  EyeOff,
-                  "produtos&visibilidade=hidden",
-                ],
-                [
-                  "Categorias",
-                  Object.keys(categories).length,
-                  LayoutGrid,
-                  "categorias",
-                ],
-              ] as const
-            ).map(([label, count, Icon, target]) => (
-              <Link key={target} href={"/login?tab=" + target}>
-                <span>
-                  <Icon size={23} />
-                  <ArrowUpRight size={19} />
-                </span>
-                <strong>{count}</strong>
-                {label}
-              </Link>
-            ))}
-          </nav>
+                  ["Produtos cadastrados", stock.length, Boxes, "produtos"],
+                  [
+                    "Visíveis na loja",
+                    stock.filter((p) => p.active).length,
+                    Eye,
+                    "produtos&visibilidade=active",
+                  ],
+                  [
+                    "Ocultos",
+                    stock.filter((p) => !p.active).length,
+                    EyeOff,
+                    "produtos&visibilidade=hidden",
+                  ],
+                  [
+                    "Categorias",
+                    Object.keys(categories).length,
+                    LayoutGrid,
+                    "categorias",
+                  ],
+                ] as const
+              ).map(([label, count, Icon, target]) => (
+                <Link key={target} href={"/login?tab=" + target}>
+                  <span>
+                    <Icon size={23} />
+                    <ArrowUpRight size={19} />
+                  </span>
+                  <strong>{count}</strong>
+                  {label}
+                </Link>
+              ))}
+            </nav>
+            <StockReport
+              now={now}
+              data={stockReport(history, stock, now)}
+              example={
+                history.some((r) => r.simulated)
+                  ? stockReport(history, stock, now, true)
+                  : null
+              }
+            />
+          </>
         ) : tab === "categorias" ? (
           <CategoryList
             key={JSON.stringify(rows)}

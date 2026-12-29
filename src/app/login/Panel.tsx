@@ -1,4 +1,6 @@
 "use client";
+import { usePresence, Online } from "../../Presence";
+import Submit from "./Submit";
 import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -49,11 +51,14 @@ const inventory = [
 ] as const;
 export default function Panel({
   tab,
+  selected,
   logo,
 }: {
   tab: string;
+  selected?: string;
   logo: string | null;
 }) {
+  const presence = usePresence(selected);
   const inStock = inventory.some(([key]) => key === tab);
   const [expanded, setExpanded] = useState(
     inStock
@@ -88,7 +93,8 @@ export default function Panel({
     if (exit) el.dataset.closing = "true";
     el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
     const rows = el.querySelectorAll(
-      "div:first-child > nav > *, nav + a, nav ~ form, ." + css.brand,
+      "div:first-child > nav > *, nav + a, nav ~ form, [data-presence], ." +
+        css.brand,
     );
     rows.forEach((row, i) =>
       row.animate(
@@ -133,6 +139,7 @@ export default function Panel({
           <X />
         </button>
       </div>
+      <Online {...presence} />
       <nav aria-label="Principal">
         {pages.map(([key, label, Icon]) =>
           key === "estoque" || key === "configuracoes" ? (
@@ -188,10 +195,10 @@ export default function Panel({
         Ver loja
       </Link>
       <form action={logout}>
-        <button>
+        <Submit>
           <LogOut size={18} />
           Sair
-        </button>
+        </Submit>
       </form>
     </div>
   );

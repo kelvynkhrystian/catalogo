@@ -1,0 +1,124 @@
+.report {
+  display: grid;
+  gap: 16px;
+  margin-top: 30px;
+  h2 {
+    margin: 0;
+  }
+  small {
+    color: #576478;
+    line-height: 1.45;
+  }
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  dl > div {
+    padding: 14px;
+    background: #f6f8fb;
+    border: 1px solid #e6eaf0;
+    border-radius: 16px;
+  }
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #465366;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  dt svg {
+    color: #008862;
+    flex-shrink: 0;
+  }
+  dl > div:nth-child(2) svg {
+    color: var(--red);
+  }
+  dl > div:nth-child(3) svg {
+    color: #ac6200;
+  }
+  dl > div:nth-child(4) svg {
+    color: #2157af;
+  }
+  dd {
+    margin: 6px 0 0;
+    font-weight: 950;
+    font-size: 23px;
+  }
+  button.preview {
+    color: #884400;
+    background: #fff5df;
+    font-size: 13px;
+  }
+  @media (min-width: 720px) {
+    dl {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+}
+.report details.ranking {
+  border: var(--card-border);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  padding: 0 15px;
+  summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  svg,
+  b {
+    color: var(--red);
+  }
+  svg:last-child {
+    margin-left: auto;
+    transition: transform 0.2s;
+  }
+  &[open] svg:last-child {
+    transform: rotate(180deg);
+  }
+  ol,
+  p {
+    padding: 0 0 12px;
+    margin: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid #eee;
+  }
+  img {
+    object-fit: contain;
+  }
+  li > div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    font-size: 13px;
+  }
+  .track {
+    height: 5px;
+    margin-top: 6px;
+    background: #eceff4;
+    border-radius: 8px;
+    div {
+      border-radius: inherit;
+      background: var(--red);
+      height: 100%;
+    }
+  }
+}

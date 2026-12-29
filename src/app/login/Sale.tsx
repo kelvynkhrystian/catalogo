@@ -1,4 +1,13 @@
 "use client";
+import { useBusy } from "../../useBusy";
+import {
+  Minus,
+  Plus,
+  Trash2,
+  Package,
+  UserRound,
+  ShoppingBag,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { photos } from "../../productPhoto";
@@ -17,8 +26,14 @@ export default function Sale({ products }: { products: Product[] }) {
     [items, setItems] = useState<Line[]>([]),
     [message, setMessage] = useState(""),
     [delivery, setDelivery] = useState(false),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useBusy();
   const id = useRef("");
+  function resetSelection(query = "") {
+    setSearch(query);
+    selectModel("");
+    setSlug("");
+    pick("");
+  }
   const p = products.find((i) => i.slug === slug);
   const normalize = (s: string) =>
     s
@@ -42,9 +57,12 @@ export default function Sale({ products }: { products: Product[] }) {
   const size = sizes.includes(chosen) ? chosen : sizes[0];
   const max = p && size ? remaining(p, size, items) : 0;
   return (
-    <div className={styles.config}>
+    <div className={[styles.config, css.sale].join(" ")}>
       <section>
-        <h2>Itens da venda</h2>
+        <h2>
+          <Package size={20} />
+          Selecionar produto
+        </h2>
         <label>
           Produto
           <input
@@ -52,10 +70,7 @@ export default function Sale({ products }: { products: Product[] }) {
             placeholder="Nome, cor ou código"
             value={search}
             onChange={(e) => {
-              setSearch(e.target.value);
-              selectModel("");
-              setSlug("");
-              pick("");
+              resetSelection(e.target.value);
             }}
           />
         </label>
@@ -194,6 +209,7 @@ export default function Sale({ products }: { products: Product[] }) {
                     )
                   : [...items, { slug, size, qty, price: p.price }],
               );
+              resetSelection();
             }}
           >
             <label>
@@ -240,93 +256,189 @@ export default function Sale({ products }: { products: Product[] }) {
             <button>Adicionar item</button>
           </form>
         )}
-        {items.map((r, i) => (
-          <div key={r.slug + r.size} className={styles.row}>
-            {r.qty} × {r.slug} · {r.size} · {money(r.qty * r.price)}
-            <button onClick={() => setItems(items.filter((_, j) => j !== i))}>
-              Remover
-            </button>
-          </div>
-        ))}
-        <strong>
-          Total {money(items.reduce((s, r) => s + r.qty * r.price, 0))}
-        </strong>
       </section>
-      <section>
-        <h2>Cliente</h2>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy) return;
-            setBusy(true);
-            const data = new FormData(e.currentTarget);
-            id.current ||= crypto.randomUUID();
-            try {
-              setMessage(
-                await registerSale({
-                  id: id.current,
-                  items,
-                  customer: {
-                    name: data.get("name"),
-                    phone: String(data.get("phone")).replace(/\D/g, ""),
-                    mode: delivery ? "Entrega" : "Retirada",
-                    address: data.get("address") || "",
-                  },
-                }),
-              );
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <label>
-            Nome
-            <input
-              placeholder="Nome do cliente"
-              name="name"
-              required
-              minLength={3}
-            />
-          </label>
-          <label>
-            Celular com DDD
-            <input
-              placeholder="(95) 99999-9999"
-              name="phone"
-              type="tel"
-              required
-            />
-          </label>
-          <label>
-            Recebimento
-            <select
-              value={delivery ? "Entrega" : "Retirada"}
-              onChange={(e) => setDelivery(e.target.value === "Entrega")}
-            >
-              <option>Retirada</option>
-              <option>Entrega</option>
-            </select>
-          </label>
-          {delivery && (
-            <label style={{ gridColumn: "1/-1" }}>
-              Endereço de entrega
-              <textarea
-                rows={3}
-                maxLength={220}
-                autoComplete="street-address"
-                placeholder="Rua, número, bairro, cidade e complemento"
-                name="address"
+      <div className={css.right}>
+        <section>
+          <h2>
+            <UserRound size={20} />
+            Cliente
+          </h2>
+          <form
+            id="sale-customer"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy) return;
+              setBusy(true);
+              const data = new FormData(e.currentTarget);
+              id.current ||= crypto.randomUUID();
+              try {
+                setMessage(
+                  await registerSale({
+                    id: id.current,
+                    items,
+                    customer: {
+                      name: data.get("name"),
+                      phone: String(data.get("phone")).replace(/\D/g, ""),
+                      mode: delivery ? "Entrega" : "Retirada",
+                      address: data.get("address") || "",
+                    },
+                  }),
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <label>
+              Nome
+              <input
+                placeholder="Nome do cliente"
+                name="name"
                 required
-                minLength={8}
+                minLength={3}
               />
             </label>
+            <label>
+              Celular com DDD
+              <input
+                placeholder="(95) 99999-9999"
+                name="phone"
+                type="tel"
+                required
+              />
+            </label>
+            <label>
+              Recebimento
+              <select
+                value={delivery ? "Entrega" : "Retirada"}
+                onChange={(e) => setDelivery(e.target.value === "Entrega")}
+              >
+                <option>Retirada</option>
+                <option>Entrega</option>
+              </select>
+            </label>
+            {delivery && (
+              <label style={{ gridColumn: "1/-1" }}>
+                Endereço de entrega
+                <textarea
+                  rows={3}
+                  maxLength={220}
+                  autoComplete="street-address"
+                  placeholder="Rua, número, bairro, cidade e complemento"
+                  name="address"
+                  required
+                  minLength={8}
+                />
+              </label>
+            )}
+          </form>
+        </section>
+        <section>
+          <h2>
+            <ShoppingBag size={20} />
+            Itens da venda{" "}
+            <span className={css.count}>
+              {items.reduce((sum, line) => sum + line.qty, 0)}
+            </span>
+          </h2>
+          {!items.length && (
+            <p className={css.empty}>
+              Adicione um produto para montar a venda.
+            </p>
           )}
-          <button disabled={!items.length || busy}>
+          {items.map((r) => {
+            const product = products.find((v) => v.slug === r.slug);
+            const label = [product?.model ?? r.slug, product?.color, r.size]
+              .filter(Boolean)
+              .join(" ");
+            const change = (step: number) =>
+              setItems((lines) =>
+                lines.map((line) => {
+                  if (line !== r || line.qty + step < 1) return line;
+                  if (
+                    step > 0 &&
+                    (!product || !remaining(product, line.size, lines))
+                  )
+                    return line;
+                  return { ...line, qty: line.qty + step };
+                }),
+              );
+            return (
+              <div key={r.slug + ":" + r.size} className={css.item}>
+                {product && (
+                  <Image
+                    src={product.image || "/pares/" + photos[product.photo]}
+                    width={68}
+                    height={82}
+                    alt=""
+                    unoptimized
+                    loading="lazy"
+                  />
+                )}
+                <div className={css.info}>
+                  <strong>{product?.model ?? r.slug}</strong>
+                  <small>Cód. {r.slug.toUpperCase()}</small>
+                  {product?.color && <small>Cor • {product.color}</small>}
+                  <small>Tam. {r.size}</small>
+                </div>
+                <button
+                  type="button"
+                  className={css.remove}
+                  disabled={busy}
+                  aria-label={"Remover " + label}
+                  onClick={() =>
+                    setItems((lines) => lines.filter((line) => line !== r))
+                  }
+                >
+                  <Trash2 size={19} />
+                </button>
+                <div className={css.bottom}>
+                  <div className={css.counter}>
+                    <button
+                      type="button"
+                      aria-label={"Diminuir " + label}
+                      disabled={busy || r.qty === 1}
+                      onClick={() => change(-1)}
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <b>{r.qty}</b>
+                    <button
+                      type="button"
+                      aria-label={"Aumentar " + label}
+                      disabled={
+                        busy || !product || !remaining(product, r.size, items)
+                      }
+                      onClick={() => change(1)}
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                  <strong>{money(r.qty * r.price)}</strong>
+                </div>
+              </div>
+            );
+          })}
+          <div className={css.total}>
+            Total{" "}
+            <strong>
+              {money(
+                items.reduce((sum, line) => sum + line.qty * line.price, 0),
+              )}
+            </strong>
+          </div>
+          <button
+            form="sale-customer"
+            type="submit"
+            aria-busy={busy}
+            disabled={!items.length || busy}
+          >
             Concluir venda e dar baixa
           </button>
-        </form>
-      </section>
-      {message && <p role="alert">{message}</p>}
+
+          {message && <p role="alert">{message}</p>}
+        </section>
+      </div>
     </div>
   );
 }
