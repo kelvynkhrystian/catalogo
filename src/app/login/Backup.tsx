@@ -9,12 +9,19 @@ type Preview = {
   added: number;
   updated: number;
   images: number;
+  history: {
+    orders: number;
+    expenses: number;
+    activities: number;
+    visits: number;
+  } | null;
 };
 export default function Backup({ children }: { children: React.ReactNode }) {
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<Preview>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [password, setPassword] = useState("");
   const router = useRouter();
   async function send(source: File, apply = false) {
     setMessage("");
@@ -26,16 +33,22 @@ export default function Backup({ children }: { children: React.ReactNode }) {
     try {
       const result = await fetch("/login/backup", {
         method: "POST",
-        body: source,
+        body: apply
+          ? new Blob([JSON.stringify(password) + "\n", source])
+          : source,
         headers: { "X-Catalog-Backup": apply ? "apply" : "preview" },
       });
       if (!result.ok)
         throw Error(
-          result.status === 401
-            ? "Entre no painel novamente."
-            : result.status === 413
-              ? "Arquivo grande demais para o servidor."
-              : "Não foi possível importar. Confira o arquivo de backup.",
+          result.status === 403
+            ? "Senha administrativa incorreta."
+            : result.status === 429
+              ? "Aguarde um minuto para tentar novamente."
+              : result.status === 401
+                ? "Entre no painel novamente."
+                : result.status === 413
+                  ? "Arquivo grande demais para o servidor."
+                  : "Não foi possível importar. Confira o arquivo de backup.",
         );
       const summary = await result.json();
       if (!apply) setPreview(summary);
@@ -47,6 +60,7 @@ export default function Backup({ children }: { children: React.ReactNode }) {
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Falha ao importar.");
     } finally {
+      setPassword("");
       setBusy(false);
     }
   }
@@ -56,11 +70,11 @@ export default function Backup({ children }: { children: React.ReactNode }) {
       <section>
         <h2>
           <Download size={20} />
-          Exportar catálogo
+          Exportar loja
         </h2>
         <p>
-          Salve produtos, preços, tamanhos, estoque, fotos, logos, cores e dados
-          da loja em um arquivo JSON.
+          O arquivo JSON contém dados de clientes e da loja. Guarde em local
+          protegido.
         </p>
         <a className={styles.download} href="/login/backup" download>
           Baixar backup
@@ -69,12 +83,12 @@ export default function Backup({ children }: { children: React.ReactNode }) {
       <section>
         <h2>
           <Upload size={20} />
-          Importar catálogo
+          Restaurar backup
         </h2>
         <p>
-          Faça um backup do destino antes de importar. Produtos com o mesmo
-          código e as configurações da loja serão atualizados. Os demais
-          produtos serão mantidos.
+          Faça uma cópia do destino antes de restaurar. Produtos, pedidos e
+          categorias com o mesmo código serão atualizados. Os demais serão
+          mantidos.
         </p>
         <label>
           Arquivo de backup (até 64 MB)
@@ -85,6 +99,7 @@ export default function Backup({ children }: { children: React.ReactNode }) {
             onChange={(e) => {
               const selected = e.target.files?.[0];
               setPreview(undefined);
+              setPassword("");
               setFile(selected);
               setMessage("");
               if (selected) void send(selected);
@@ -101,7 +116,32 @@ export default function Backup({ children }: { children: React.ReactNode }) {
               Novos produtos: {preview.added} · Atualizações: {preview.updated}{" "}
               · Imagens: {preview.images}
             </p>
-            <button disabled={busy} onClick={() => send(file, true)}>
+            {preview.history ? (
+              <p>
+                {preview.history.orders} pedidos · {preview.history.expenses}{" "}
+                despesas · {preview.history.activities} registros ·{" "}
+                {preview.history.visits} visitas. A agenda também será
+                restaurada.
+              </p>
+            ) : (
+              <p>Cópia antiga com apenas o catálogo.</p>
+            )}
+            <label>
+              Senha do administrador
+              <input
+                type="password"
+                placeholder="Senha atual desta loja"
+                autoComplete="current-password"
+                value={password}
+                maxLength={128}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={busy}
+              />
+            </label>
+            <button
+              disabled={busy || !password}
+              onClick={() => send(file, true)}
+            >
               Confirmar importação
             </button>
           </>
@@ -109,8 +149,8 @@ export default function Backup({ children }: { children: React.ReactNode }) {
         <p role="status">{busy ? "Processando arquivo…" : message}</p>
       </section>
       <p>
-        Pedidos, registros, sessões e credenciais ficam fora do backup. A marca
-        padrão acompanha o aplicativo.
+        Contas, senhas, sessões de login e chaves de recuperação ficam fora do
+        backup.
       </p>
     </div>
   );

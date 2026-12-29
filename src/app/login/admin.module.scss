@@ -367,3 +367,40 @@
     }
   }
 }
+.admin a.supportLink,
+.admin a.backupLink {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 46px;
+  border-top: 1px solid #eee;
+  color: #10243d;
+  font-size: 14px;
+  svg {
+    color: var(--red);
+    flex-shrink: 0;
+  }
+  &:hover {
+    color: var(--red);
+  }
+}
+.admin a.backupLink {
+  min-height: 69px;
+  padding: 10px 14px;
+  border: 1px solid #e7e9ed;
+  border-radius: 14px;
+  svg {
+    background: #fff1f1;
+    padding: 9px;
+    box-sizing: content-box;
+    border-radius: 11px;
+  }
+  small {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #56667a;
+    margin-top: 3px;
+  }
+}

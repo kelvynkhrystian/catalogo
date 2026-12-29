@@ -1,3 +1,5 @@
+import { verifyPassword } from "../../../password";
+const attempts: number[] = [];
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
 import { authorized } from "../actions";
@@ -74,8 +76,36 @@ export async function POST(req: Request) {
     chunks.push(value);
   }
   try {
+    const payload = Buffer.concat(chunks);
+    let offset = 0;
+    if (mode === "apply") {
+      const end = payload.indexOf(10);
+      if (end < 1 || end > 1024) return new Response(null, { status: 403 });
+      const password = JSON.parse(payload.subarray(0, end).toString("utf8"));
+      while (attempts.length && attempts[0] < Date.now() - 60000)
+        attempts.shift();
+      if (attempts.length >= 5) return new Response(null, { status: 429 });
+      attempts.push(Date.now());
+      const account = await db.adminAccount.findUnique({ where: { id: 1 } });
+      if (
+        typeof password !== "string" ||
+        password.length > 128 ||
+        !account ||
+        !(await verifyPassword(password, account.passwordHash)) ||
+        !(await authorized())
+      ) {
+        await db.activity.create({
+          data: {
+            title: "Restauração negada",
+            detail: "Falha na confirmação da senha administrativa.",
+          },
+        });
+        return new Response(null, { status: 403 });
+      }
+      offset = end + 1;
+    }
     const result = await importCatalog(
-      JSON.parse(Buffer.concat(chunks).toString("utf8")),
+      JSON.parse(payload.subarray(offset).toString("utf8")),
       mode === "apply",
     );
     if (mode === "apply") revalidatePath("/", "layout");

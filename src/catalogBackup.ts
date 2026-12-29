@@ -1,3 +1,4 @@
+import { historySchema, restoreHistory } from "./backupHistory";
 import { categoryKey } from "./shop";
 import { validGrid } from "./inventory";
 import { z } from "zod";
@@ -21,7 +22,8 @@ const schema = z.object({
     )
     .max(5000)
     .default([]),
-  version: z.literal("ari-1"),
+  version: z.enum(["ari-1", "ari-2"]),
+  history: historySchema.optional(),
   created: z.iso.datetime(),
   store: z.object({
     storeName: z.string().min(1).max(100),
@@ -69,10 +71,27 @@ const schema = z.object({
   assets: z.record(media, z.string().max(6000000).base64()),
 });
 export async function exportCatalog() {
-  const [store, products, categories] = await db.$transaction([
+  const [
+    store,
+    products,
+    categories,
+    orders,
+    expenses,
+    activities,
+    visits,
+    schedule,
+  ] = await db.$transaction([
     db.store.findUniqueOrThrow({ where: { id: 1 } }),
     db.product.findMany({ orderBy: { rank: "asc" } }),
     db.category.findMany(),
+    db.purchase.findMany(),
+    db.expense.findMany(),
+    db.activity.findMany(),
+    db.storeVisit.findMany(),
+    db.backupSchedule.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { days: true, keep: true },
+    }),
   ]);
   const assets: Record<string, string> = {};
   for (const p of products)
@@ -97,7 +116,10 @@ export async function exportCatalog() {
   }
   return schema.parse({
     categories,
-    version: "ari-1",
+    version: "ari-2",
+    history: JSON.parse(
+      JSON.stringify({ orders, expenses, activities, visits, schedule }),
+    ),
     created: new Date().toISOString(),
     store,
     products,
@@ -106,7 +128,9 @@ export async function exportCatalog() {
 }
 
 export async function importCatalog(input: unknown, apply: boolean) {
-  const { categories, store, products, assets, created } = schema.parse(input);
+  const { categories, store, products, assets, created, history, version } =
+    schema.parse(input);
+  if (version === "ari-2" && !history) throw Error();
   if (
     products.some(
       (p) =>
@@ -163,6 +187,14 @@ export async function importCatalog(input: unknown, apply: boolean) {
     added: products.length - existing,
     updated: existing,
     images: images.size,
+    history: history
+      ? {
+          orders: history.orders.length,
+          expenses: history.expenses.length,
+          activities: history.activities.length,
+          visits: history.visits.length,
+        }
+      : null,
   };
   if (!apply) return summary;
   const path = (key: string) => "/media/" + images.get(key)!.id;
@@ -198,6 +230,7 @@ export async function importCatalog(input: unknown, apply: boolean) {
           update: data,
         });
       }
+      if (history) await restoreHistory(tx, history);
       await tx.activity.create({
         data: {
           title: "Backup importado",
@@ -211,7 +244,7 @@ export async function importCatalog(input: unknown, apply: boolean) {
         },
       });
     },
-    { timeout: 60000 },
+    { timeout: 120000 },
   );
   return summary;
 }

@@ -110,7 +110,7 @@ export function Info({ name }: { name: string }) {
           href="https://kelvynk.com.br"
           target="_blank"
           rel="noopener noreferrer"
-          className={css.row}
+          className={css.supportLink}
         >
           <Globe size={18} />
           kelvynk.com.br ↗

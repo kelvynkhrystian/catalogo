@@ -87,9 +87,9 @@ export default async function Schedule() {
           <button>Salvar agendamento</button>
         </form>
         <p>
-          As cópias ficam no banco da loja e incluem o catálogo e as
-          configurações. Pedidos, financeiro e acessos ficam de fora. Baixe uma
-          cópia para guardar em outro local.
+          As novas cópias incluem catálogo, fotos, pedidos, despesas,
+          notificações, registros, visitas e agenda. Guarde uma cópia fora do
+          servidor.
         </p>
       </section>
       <section>
@@ -97,13 +97,16 @@ export default async function Schedule() {
         {copies.length === 0 && <p>Nenhuma cópia criada.</p>}
         {copies.map((c) => (
           <a
-            className={styles.row}
+            className={styles.backupLink}
             key={c.id}
             href={"/login/backup?id=" + c.id}
             download
           >
-            <Download size={18} />
-            {date(c.created)} · {c.products} produtos
+            <Download size={22} />
+            <span>
+              {date(c.created)}
+              <small>{c.products} produtos</small>
+            </span>
           </a>
         ))}
       </section>

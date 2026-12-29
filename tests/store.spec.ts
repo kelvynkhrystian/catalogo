@@ -407,6 +407,15 @@ test("backup protegido, prévia e restauração de catálogo", async ({ page }) 
   expect(
     (await db.store.findUniqueOrThrow({ where: { id: 1 } })).storeName,
   ).toBe(original);
+  expect(backup.history.activities.length).toBeGreaterThan(0);
+  expect(backup.history.schedule.days).toBe(7);
+  expect(backup.adminAccount).toBeUndefined();
+  await expect(confirm).toBeDisabled();
+  const password = page.getByLabel("Senha do administrador");
+  await password.fill("senha-incorreta");
+  await confirm.click();
+  await expect(page.getByText("Senha administrativa incorreta.")).toBeVisible();
+  await password.fill(process.env.E2E_PASSWORD!);
   await confirm.click();
   await expect(page.getByText(/Backup importado\. Confira/)).toBeVisible();
   const store = await db.store.findUniqueOrThrow({ where: { id: 1 } });
