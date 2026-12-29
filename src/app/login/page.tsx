@@ -1,3 +1,5 @@
+import { Access, Info } from "./Settings";
+import { Store, ImageIcon } from "lucide-react";
 import Activity from "./Activity";
 import Login from "./Login";
 import Link from "next/link";
@@ -140,6 +142,7 @@ export default async function Admin({
   searchParams,
 }: {
   searchParams: Promise<{
+    recover?: string;
     categoria?: string;
     tab?: string;
     erro?: string;
@@ -147,14 +150,36 @@ export default async function Admin({
     page?: string;
   }>;
 }) {
-  const { categoria, tab: requested, erro, ok, page } = await searchParams;
+  const {
+    recover,
+    categoria,
+    tab: requested,
+    erro,
+    ok,
+    page,
+  } = await searchParams;
   const s = await store();
-  if (!(await authorized()))
-    return <Login logo={s.logo} error={erro === "acesso"} />;
+  const account = await db.adminAccount.findUnique({
+    where: { id: 1 },
+    select: { email: true },
+  });
+  if (!(await authorized()) || recover === "1")
+    return (
+      <Login
+        key={String(recover)}
+        logo={s.logo}
+        error={erro === "acesso"}
+        initial={!account}
+        reset={!account || recover === "1"}
+        saved={ok === "acesso"}
+      />
+    );
 
   const tab =
     requested &&
     [
+      "credenciais",
+      "info",
       "notificacoes",
       "geral",
       "categorias",
@@ -185,24 +210,44 @@ export default async function Admin({
       <Panel key={tab} tab={tab} logo={s.logo} />
       <main className={styles.admin}>
         {ok && <p role="status">Alterações salvas.</p>}
-        {erro && (
+        {erro === "acesso" ? (
           <p role="alert">
-            Confira os dados. Use código único, preço anterior maior que o atual
-            e imagens PNG, JPG ou WebP de até 2 MB.
+            Confira a senha atual, o novo valor e a confirmação. Após várias
+            tentativas, aguarde um minuto.
           </p>
+        ) : (
+          erro && (
+            <p role="alert">
+              Confira os dados. Use código único, preço anterior maior que o
+              atual e imagens PNG, JPG ou WebP de até 2 MB.
+            </p>
+          )
         )}
         {tab === "dashboard" ? (
           <Dashboard />
         ) : tab === "notificacoes" ? (
           <Activity key={n} page={n} />
+        ) : tab === "credenciais" ? (
+          <Access email={account?.email} />
+        ) : tab === "info" ? (
+          <Info />
         ) : tab === "configuracoes" ? (
-          <section>
-            <form action={settings}>
+          <form action={settings} className={styles.config}>
+            <section>
+              <h2>
+                <Store size={20} />
+                Dados da loja
+              </h2>
               <label>
                 WhatsApp da loja com DDD
                 <input name="whatsapp" required defaultValue={s.whatsapp} />
               </label>
-              <h2>Aparência</h2>
+            </section>
+            <section>
+              <h2>
+                <ImageIcon size={20} />
+                Identidade visual
+              </h2>
               <label>
                 Cor principal
                 <input
@@ -244,9 +289,9 @@ export default async function Admin({
                   )}
                 </div>
               ))}
-              <button>Salvar configurações</button>
-            </form>
-          </section>
+            </section>
+            <button>Salvar configurações</button>
+          </form>
         ) : tab === "geral" ? (
           <section>
             <div className={styles.row}>

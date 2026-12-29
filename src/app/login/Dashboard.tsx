@@ -1,3 +1,4 @@
+import { Online } from "../../Presence";
 import Link from "next/link";
 import {
   ShoppingBag,
@@ -45,6 +46,7 @@ export default async function Dashboard() {
           </article>
         ))}
       </div>
+      <Online />
       <div className={styles.columns}>
         <section>
           <h2>

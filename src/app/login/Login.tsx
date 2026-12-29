@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
+  Mail,
   ArrowLeft,
   ArrowRight,
   Eye,
@@ -11,21 +12,28 @@ import {
   TreePalm,
 } from "lucide-react";
 import { Logo } from "../../Logo";
-import { login } from "./actions";
+import { login, recover } from "./actions";
 import styles from "./login.module.scss";
 
-function Submit() {
+function Submit({ reset }: { reset: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button className={styles.submit} disabled={pending}>
-      {pending ? "Entrando…" : "Entrar"} <ArrowRight size={20} />
+      {pending ? "Aguarde…" : reset ? "Salvar acesso" : "Entrar"}{" "}
+      <ArrowRight size={20} />
     </button>
   );
 }
 export default function Login({
   logo,
+  reset,
+  initial,
+  saved,
   error,
 }: {
+  reset: boolean;
+  initial: boolean;
+  saved: boolean;
   logo: string | null;
   error: boolean;
 }) {
@@ -38,10 +46,49 @@ export default function Login({
           <TreePalm aria-hidden="true" />
           <Logo src={logo} />
         </header>
-        <form action={login}>
-          <h1>Área administrativa</h1>
-          <p>Entre para gerenciar a loja.</p>
-          <label htmlFor="password">Senha</label>
+        <form action={reset ? recover : login}>
+          <h1>
+            {initial
+              ? "Primeiro acesso"
+              : reset
+                ? "Redefinir senha"
+                : "Área administrativa"}
+          </h1>
+          <p>
+            {reset
+              ? "Use a chave de recuperação da loja. A senha deve ter de 12 a 128 caracteres e ser diferente da chave."
+              : saved
+                ? "Acesso atualizado. Entre com seus novos dados."
+                : "Entre para gerenciar a loja."}
+          </p>
+          <label htmlFor="email">E-mail</label>
+          <div className={styles.field}>
+            <Mail size={19} />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+              placeholder="seu@email.com"
+            />
+          </div>
+          {reset && (
+            <>
+              <label htmlFor="key">Chave de recuperação</label>
+              <div className={styles.field}>
+                <LockKeyhole size={19} />
+                <input
+                  id="key"
+                  name="key"
+                  type="password"
+                  autoComplete="off"
+                  required
+                />
+              </div>
+            </>
+          )}
+          <label htmlFor="password">{reset ? "Nova senha" : "Senha"}</label>
           <div className={styles.field}>
             <LockKeyhole size={19} />
             <input
@@ -49,7 +96,9 @@ export default function Login({
               name="password"
               required
               type={visible ? "text" : "password"}
-              autoComplete="current-password"
+              minLength={reset ? 12 : undefined}
+              maxLength={128}
+              autoComplete={reset ? "new-password" : "current-password"}
               placeholder="Digite sua senha"
             />
             <button
@@ -60,12 +109,32 @@ export default function Login({
               <Toggle size={20} />
             </button>
           </div>
+          {reset && (
+            <>
+              <label htmlFor="confirm">Confirme a senha</label>
+              <div className={styles.field}>
+                <LockKeyhole size={19} />
+                <input
+                  id="confirm"
+                  name="confirm"
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                />
+              </div>
+            </>
+          )}
           {error && (
             <p role="alert">
-              Acesso negado. Verifique a senha ou aguarde um minuto.
+              Acesso negado. Confira os dados ou aguarde um minuto.
             </p>
           )}
-          <Submit />
+          <Submit reset={reset} />
+          {!initial && (
+            <Link href={reset ? "/login" : "/login?recover=1"}>
+              {reset ? "Voltar ao login" : "Esqueci a senha"}
+            </Link>
+          )}
           <Link href="/">
             <ArrowLeft size={17} />
             Voltar à loja

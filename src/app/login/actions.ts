@@ -1,4 +1,5 @@
 "use server";
+import { encodePassword, verifyPassword } from "../../password";
 import { db, log } from "../../db";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -21,30 +22,131 @@ export async function authorized() {
 async function guard() {
   if (!(await authorized())) redirect("/login");
 }
-export async function login(form: FormData) {
+function limited() {
   while (attempts.length && attempts[0] < Date.now() - 60000) attempts.shift();
-  const password = process.env.ADMIN_PASSWORD;
+  if (attempts.length >= 10) return true;
+  attempts.push(Date.now());
+  return false;
+}
+const emailField = z.email().max(254);
+function emailOf(form: FormData) {
+  return String(form.get("email") ?? "")
+    .trim()
+    .toLowerCase();
+}
+function newPassword(form: FormData) {
+  const password = String(form.get("password") ?? "");
+  return password.length >= 12 &&
+    password.length <= 128 &&
+    password === form.get("confirm") &&
+    password !== process.env.ADMIN_PASSWORD
+    ? password
+    : null;
+}
+export async function recover(form: FormData) {
+  const fail = "/login?recover=1&erro=acesso";
+  const secret = process.env.ADMIN_PASSWORD;
+  const email = emailOf(form),
+    password = newPassword(form);
   if (
-    attempts.length >= 10 ||
-    !password ||
-    password.length < 12 ||
-    !timingSafeEqual(digest(String(form.get("password"))), digest(password))
+    limited() ||
+    !secret ||
+    secret.length < 12 ||
+    !timingSafeEqual(digest(String(form.get("key") ?? "")), digest(secret)) ||
+    !emailField.safeParse(email).success ||
+    !password
+  )
+    redirect(fail);
+  const account = await db.adminAccount.findUnique({ where: { id: 1 } });
+  if (account && account.email !== email) redirect(fail);
+  const passwordHash = await encodePassword(password);
+  await db.$transaction([
+    account
+      ? db.adminAccount.update({
+          where: { id: 1, email },
+          data: { passwordHash },
+        })
+      : db.adminAccount.create({ data: { email, passwordHash } }),
+    db.session.deleteMany(),
+    db.activity.create({
+      data: {
+        title: account ? "Senha redefinida" : "Conta administrativa criada",
+        detail: "Chave de recuperação usada. Sessões encerradas.",
+      },
+    }),
+  ]);
+  (await cookies()).delete(key);
+  redirect("/login?ok=acesso");
+}
+export async function changeAccess(form: FormData) {
+  await guard();
+  const fail = "/login?tab=credenciais&erro=acesso";
+  const account = await db.adminAccount.findUnique({ where: { id: 1 } });
+  const current = String(form.get("current") ?? "");
+  if (
+    limited() ||
+    !account ||
+    current.length > 128 ||
+    !(await verifyPassword(current, account.passwordHash))
+  )
+    redirect(fail);
+  const email = emailOf(form),
+    password = newPassword(form);
+  const changingEmail = form.has("email");
+  if (
+    changingEmail
+      ? !emailField.safeParse(email).success || email === account.email
+      : !password || password === current
+  )
+    redirect(fail);
+  const data = changingEmail
+    ? { email }
+    : { passwordHash: await encodePassword(password!) };
+  await db.$transaction([
+    db.adminAccount.update({
+      where: { id: 1, passwordHash: account.passwordHash },
+      data,
+    }),
+    db.session.deleteMany(),
+    db.activity.create({
+      data: {
+        title: changingEmail ? "E-mail alterado" : "Senha alterada",
+        detail: "Sessões encerradas por alteração de credenciais.",
+      },
+    }),
+  ]);
+  (await cookies()).delete(key);
+  redirect("/login?ok=acesso");
+}
+export async function login(form: FormData) {
+  const password = String(form.get("password") ?? "");
+  if (limited()) redirect("/login?erro=acesso");
+  const account = await db.adminAccount.findUnique({ where: { id: 1 } });
+  if (
+    !account ||
+    password.length > 128 ||
+    !(await verifyPassword(password, account.passwordHash)) ||
+    emailOf(form) !== account.email
   ) {
-    if (attempts.length < 10) attempts.push(Date.now());
-    if (attempts.length === 1)
-      await db.activity.create({
-        data: {
-          title: "Acesso negado",
-          detail: "Tentativa de entrada no painel.",
-        },
-      });
-    log("acesso.negado");
+    await db.activity.create({
+      data: {
+        title: "Acesso negado",
+        detail: "Tentativa de entrada no painel.",
+      },
+    });
     redirect("/login?erro=acesso");
   }
   const token = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + 8 * 3600000);
   await db.session.deleteMany({ where: { expires: { lt: new Date() } } });
   await db.$transaction([
+    db.adminAccount.findUniqueOrThrow({
+      where: {
+        id: 1,
+        email: account.email,
+        passwordHash: account.passwordHash,
+      },
+    }),
     db.session.create({
       data: { hash: digest(token).toString("hex"), expires },
     }),

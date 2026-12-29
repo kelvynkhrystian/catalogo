@@ -44,7 +44,7 @@ test("filtros e cores sem favoritos", async ({ page }) => {
 });
 test("sacola, revisão, pedido, link e download", async ({ page }) => {
   test.skip(
-    !process.env.E2E_WRITE,
+    process.env.E2E_WRITE !== "1",
     "Habilite somente em banco de desenvolvimento",
   );
   const name = "Teste " + Date.now();
@@ -76,35 +76,77 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
     await db.purchase.deleteMany({ where: { name } });
   }
 });
+test("primeiro acesso e recuperação", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
+  for (const password of [crypto.randomUUID(), process.env.E2E_PASSWORD!]) {
+    await page.goto("/login?recover=1");
+    await page
+      .getByLabel("E-mail", { exact: true })
+      .fill(process.env.E2E_EMAIL!);
+    await page
+      .getByLabel("Chave de recuperação")
+      .fill(process.env.ADMIN_PASSWORD!);
+    await page.getByLabel("Nova senha", { exact: true }).fill(password);
+    await page.getByLabel("Confirme a senha").fill(password);
+    await page.getByRole("button", { name: "Salvar acesso" }).click();
+    await expect(page.getByText(/Acesso atualizado/)).toBeVisible();
+  }
+  expect(
+    await db.activity.count({ where: { title: "Senha redefinida" } }),
+  ).toBeGreaterThan(0);
+});
 test("painel privado e aparência", async ({ page }) => {
+  test.skip(
+    !process.env.E2E_EMAIL || !process.env.E2E_PASSWORD,
+    "Credenciais de teste",
+  );
   await page.goto("/login?tab=configuracoes");
   await expect(page.getByText("Salvar configurações")).toHaveCount(0);
+  await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_EMAIL!);
   await page
     .getByLabel("Senha", { exact: true })
-    .fill(process.env.ADMIN_PASSWORD!);
+    .fill(process.env.E2E_PASSWORD!);
   await page.getByText("Entrar").click();
   await expect(
     page.getByRole("heading", { name: "Painel geral" }),
   ).toBeVisible();
+  if (process.env.E2E_WRITE === "1") {
+    await expect(
+      page
+        .getByText("Navegadores ativos nos últimos 2 min")
+        .locator("../..")
+        .locator("strong"),
+    ).toHaveText(/^[1-9]\d*$/);
+  }
   await page.getByRole("button", { name: /Notificações/ }).click();
   await page.getByRole("link", { name: "Ver todas as notificações" }).click();
   await expect(page.getByText("Histórico de atividades")).toBeVisible();
-  await expect(page.getByRole("main").getByText("Entrada no painel").first()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Entrada no painel").first(),
+  ).toBeVisible();
+  if (process.env.E2E_WRITE === "1") {
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Marcar todas como lidas" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Notificações, 0 não lidas" }),
+    ).toBeVisible();
+  }
   await page.setViewportSize({ width: 379, height: 729 });
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("button", { name: "Estoque" }).click();
-  await page
-    .getByRole("dialog")
-    .screenshot({ path: "test-results/menu.png", animations: "disabled" });
+
   await page.getByRole("link", { name: "Categorias", exact: true }).click();
   await page.getByRole("link", { name: /Promoções/ }).click();
   await expect(page.getByRole("heading", { name: "Promoções" })).toBeVisible();
   await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("link", { name: "Configurações" }).click();
+  await page.getByRole("button", { name: "Configurações" }).click();
+  await page.getByRole("link", { name: "Geral", exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator("input[type=file]")).toHaveCount(3);
   await expect(page.locator("input[type=color]")).toHaveCount(2);
-  if (process.env.E2E_WRITE) {
+  if (process.env.E2E_WRITE === "1") {
     await page.getByText("Salvar configurações").click();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
   }
@@ -117,13 +159,16 @@ test("painel privado e aparência", async ({ page }) => {
 });
 
 test("upload e publicação de produto temporário", async ({ page }) => {
-  test.skip(!process.env.E2E_WRITE, "Somente em desenvolvimento");
+  test.skip(process.env.E2E_WRITE !== "1", "Somente em desenvolvimento");
   const code = "teste-" + Date.now();
   try {
     await page.goto("/login");
     await page
+      .getByLabel("E-mail", { exact: true })
+      .fill(process.env.E2E_EMAIL!);
+    await page
       .getByLabel("Senha", { exact: true })
-      .fill(process.env.ADMIN_PASSWORD!);
+      .fill(process.env.E2E_PASSWORD!);
     await page.getByText("Entrar").click();
     await page.getByRole("button", { name: "Estoque" }).click();
     await expect(page.getByRole("button", { name: /Cupons/ })).toBeDisabled();
@@ -149,6 +194,22 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     );
     await page.goto("/produto/" + code);
     await expect(page.locator("h1")).toContainText("Teste de foto");
+    await page.goto("/login?tab=produtos");
+    const product = page
+      .locator("details")
+      .filter({ hasText: "Teste de foto" })
+      .first();
+    await product.locator("summary").first().click();
+    await product.getByText("Excluir produto", { exact: true }).click();
+    await product.locator('[name="confirmation"]').fill(code);
+    await product.getByRole("button", { name: "Confirmar exclusão" }).click();
+    await expect(page.getByText("Alterações salvas.")).toBeVisible();
+    expect(
+      await db.activity.count({
+        where: { title: "Produto excluído", detail: { contains: code } },
+      }),
+    ).toBe(1);
+    await db.asset.delete({ where: { id: p.image!.split("/").pop()! } });
   } finally {
     const p = await db.product.findUnique({ where: { slug: code } });
     if (p?.image) {

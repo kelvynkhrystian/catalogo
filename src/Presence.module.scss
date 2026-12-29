@@ -1,0 +1,24 @@
+.online {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 850;
+  background: white;
+  border: 1px solid #e6e6e6;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  svg {
+    color: #138556;
+  }
+  small {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #60636d;
+  }
+  strong {
+    margin-left: auto;
+    font-size: 24px;
+  }
+}

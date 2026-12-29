@@ -1,4 +1,5 @@
 "use client";
+import { Visit } from "./Presence";
 import Credits from "./Credits";
 import type { Product, Store } from "@prisma/client";
 import { useState, useEffect, useRef } from "react";
@@ -526,6 +527,7 @@ export default function Shop({
 
   return (
     <div className={styles.shop} ref={root}>
+      <Visit />
       <header>
         <div>
           {route && (

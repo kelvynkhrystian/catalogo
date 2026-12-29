@@ -70,7 +70,7 @@
       color-mix(in srgb, var(--red), black 16%)
     );
     color: white;
-    svg:last-child {
+    svg + svg {
       margin-left: auto;
     }
   }

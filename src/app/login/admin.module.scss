@@ -232,3 +232,31 @@
     }
   }
 }
+.admin .config {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin: 0;
+  section {
+    display: grid;
+    gap: 16px;
+    box-shadow: 0 4px 14px #10243d06;
+  }
+  h2 {
+    justify-content: flex-start;
+    gap: 10px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 14px;
+    margin: 0;
+    svg {
+      color: var(--red);
+    }
+  }
+  form,
+  p {
+    margin: 0;
+  }
+  button {
+    grid-column: 1/-1;
+  }
+}
