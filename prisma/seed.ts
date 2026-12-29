@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 const db = new PrismaClient();
 const data = [
@@ -19,6 +20,7 @@ async function seed() {
     update: {},
     create: { whatsapp: process.env.STORE_WHATSAPP || "5598991054292" },
   });
+  if (process.argv.includes("--store-only")) return;
   for (const [
     rank,
     [slug, style, color, category, price, original, photo],

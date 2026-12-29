@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "next dev -p 3002",
-    "build": "next build --webpack",
+    "build": "next build --webpack && npm run db:deploy",
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write src tests prisma/seed.ts",
@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
+    "db:deploy": "prisma migrate deploy && tsx prisma/seed.ts --store-only",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate"
