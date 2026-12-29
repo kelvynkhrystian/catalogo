@@ -80,9 +80,16 @@ test("primeiro acesso e recuperação", async ({ page }) => {
   test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
   for (const password of [crypto.randomUUID(), process.env.E2E_PASSWORD!]) {
     await page.goto("/login?recover=1");
-    await page
-      .getByLabel("E-mail", { exact: true })
-      .fill(process.env.E2E_EMAIL!);
+    if (await page.getByText("Primeiro acesso").count()) {
+      await page
+        .getByLabel("E-mail", { exact: true })
+        .fill(process.env.E2E_EMAIL!);
+    } else {
+      await expect(page.locator("#email")).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: "Mostrar confirmação" }).click();
+    await expect(page.locator("#confirm")).toHaveAttribute("type", "text");
+    await expect(page.locator("#password")).toHaveAttribute("type", "password");
     await page
       .getByLabel("Chave de recuperação")
       .fill(process.env.ADMIN_PASSWORD!);

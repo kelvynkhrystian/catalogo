@@ -38,6 +38,8 @@ export default function Login({
   error: boolean;
 }) {
   const [visible, setVisible] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const ConfirmIcon = showConfirm ? EyeOff : Eye;
   const Toggle = visible ? EyeOff : Eye;
   return (
     <main className={styles.screen}>
@@ -61,18 +63,22 @@ export default function Login({
                 ? "Acesso atualizado. Entre com seus novos dados."
                 : "Entre para gerenciar a loja."}
           </p>
-          <label htmlFor="email">E-mail</label>
-          <div className={styles.field}>
-            <Mail size={19} />
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              required
-              placeholder="seu@email.com"
-            />
-          </div>
+          {(initial || !reset) && (
+            <>
+              <label htmlFor="email">E-mail</label>
+              <div className={styles.field}>
+                <Mail size={19} />
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  placeholder="seu@email.com"
+                />
+              </div>
+            </>
+          )}
           {reset && (
             <>
               <label htmlFor="key">Chave de recuperação</label>
@@ -117,10 +123,21 @@ export default function Login({
                 <input
                   id="confirm"
                   name="confirm"
-                  type="password"
+                  type={showConfirm ? "text" : "password"}
+                  minLength={12}
+                  maxLength={128}
                   required
                   autoComplete="new-password"
                 />
+                <button
+                  type="button"
+                  aria-label={
+                    showConfirm ? "Ocultar confirmação" : "Mostrar confirmação"
+                  }
+                  onClick={() => setShowConfirm(!showConfirm)}
+                >
+                  <ConfirmIcon size={20} />
+                </button>
               </div>
             </>
           )}

@@ -54,17 +54,16 @@ export async function recover(form: FormData) {
     !secret ||
     secret.length < 12 ||
     !timingSafeEqual(digest(String(form.get("key") ?? "")), digest(secret)) ||
-    !emailField.safeParse(email).success ||
     !password
   )
     redirect(fail);
   const account = await db.adminAccount.findUnique({ where: { id: 1 } });
-  if (account && account.email !== email) redirect(fail);
+  if (!account && !emailField.safeParse(email).success) redirect(fail);
   const passwordHash = await encodePassword(password);
   await db.$transaction([
     account
       ? db.adminAccount.update({
-          where: { id: 1, email },
+          where: { id: 1, email: account.email },
           data: { passwordHash },
         })
       : db.adminAccount.create({ data: { email, passwordHash } }),
