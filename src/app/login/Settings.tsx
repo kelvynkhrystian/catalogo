@@ -19,7 +19,7 @@ export function Access({ email }: { email?: string }) {
         <form action={changeAccess}>
           <label>
             Novo e-mail
-            <input
+            <input placeholder="seu@email.com"
               type="email"
               name="email"
               defaultValue={email}
@@ -40,7 +40,7 @@ export function Access({ email }: { email?: string }) {
           <Current />
           <label>
             Nova senha
-            <input
+            <input placeholder="Use de 12 a 128 caracteres"
               name="password"
               type="password"
               minLength={12}
@@ -51,7 +51,7 @@ export function Access({ email }: { email?: string }) {
           </label>
           <label>
             Confirme a nova senha
-            <input
+            <input placeholder="Repita a nova senha"
               name="confirm"
               type="password"
               required
@@ -73,7 +73,7 @@ function Current() {
   return (
     <label>
       Senha atual
-      <input
+      <input placeholder="Digite sua senha atual"
         type="password"
         name="current"
         required

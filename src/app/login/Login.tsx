@@ -84,7 +84,7 @@ export default function Login({
               <label htmlFor="key">Chave de recuperação</label>
               <div className={styles.field}>
                 <LockKeyhole size={19} />
-                <input
+                <input placeholder="Digite a chave de recuperação"
                   id="key"
                   name="key"
                   type="password"
@@ -120,7 +120,7 @@ export default function Login({
               <label htmlFor="confirm">Confirme a senha</label>
               <div className={styles.field}>
                 <LockKeyhole size={19} />
-                <input
+                <input placeholder="Repita a nova senha"
                   id="confirm"
                   name="confirm"
                   type={showConfirm ? "text" : "password"}

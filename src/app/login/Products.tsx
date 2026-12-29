@@ -34,11 +34,11 @@ function Editor({ p }: { p?: Product }) {
       </label>
       <label>
         Modelo
-        <input required name="model" defaultValue={p?.model} />
+        <input placeholder="Ex. Havaianas Top" required name="model" defaultValue={p?.model} />
       </label>
       <label>
         Cor
-        <input required name="color" defaultValue={p?.color} />
+        <input placeholder="Ex. Azul Marinho" required name="color" defaultValue={p?.color} />
       </label>
       <label>
         Categoria
@@ -50,7 +50,7 @@ function Editor({ p }: { p?: Product }) {
       </label>
       <label>
         Preço de venda (R$)
-        <input
+        <input placeholder="39,90"
           required
           name="price"
           defaultValue={p && (p.price / 100).toFixed(2)}
@@ -58,7 +58,7 @@ function Editor({ p }: { p?: Product }) {
       </label>
       <label>
         Preço anterior (R$), se em promoção
-        <input
+        <input placeholder="49,90"
           name="original"
           defaultValue={p?.original ? (p.original / 100).toFixed(2) : ""}
         />
@@ -94,7 +94,7 @@ function Editor({ p }: { p?: Product }) {
       </label>
       <label>
         Descrição
-        <textarea required name="description" defaultValue={p?.description} />
+        <textarea placeholder="Descreva o modelo e o material" required name="description" defaultValue={p?.description} />
       </label>
       <div>
         <p>
@@ -126,7 +126,7 @@ function Delete({ p }: { p: Product }) {
       <input type="hidden" name="slug" value={p.slug} />
       <label>
         Para excluir definitivamente, digite {p.slug}
-        <input
+        <input placeholder="Digite o código do produto"
           required
           name="confirmation"
           pattern={p.slug}

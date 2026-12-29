@@ -230,7 +230,7 @@ export default function Checkout({
           >
             <label>
               Nome
-              <input autoComplete="name" {...register("name")} />
+              <input placeholder="Seu nome completo" autoComplete="name" {...register("name")} />
             </label>
             <label>
               WhatsApp com DDD
@@ -250,7 +250,7 @@ export default function Checkout({
             {mode === "Entrega" && (
               <label>
                 Endereço
-                <input {...register("address")} />
+                <input placeholder="Rua, número, bairro e cidade" {...register("address")} />
               </label>
             )}
             {Object.values(errors).map((e) => (

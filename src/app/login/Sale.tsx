@@ -73,7 +73,7 @@ export default function Sale({ products }: { products: Product[] }) {
           </label>
           <label>
             Quantidade
-            <input
+            <input placeholder="1"
               type="number"
               name="qty"
               min="1"
@@ -130,11 +130,11 @@ export default function Sale({ products }: { products: Product[] }) {
         >
           <label>
             Nome
-            <input name="name" required minLength={3} />
+            <input placeholder="Nome do cliente" name="name" required minLength={3} />
           </label>
           <label>
             Celular com DDD
-            <input name="phone" type="tel" required />
+            <input placeholder="(95) 99999-9999" name="phone" type="tel" required />
           </label>
           <label>
             Recebimento
@@ -146,7 +146,7 @@ export default function Sale({ products }: { products: Product[] }) {
           {delivery && (
             <label>
               Endereço
-              <input name="address" required minLength={8} />
+              <input placeholder="Rua, número, bairro e cidade" name="address" required minLength={8} />
             </label>
           )}
           <button disabled={!items.length || busy}>
