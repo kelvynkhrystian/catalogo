@@ -85,7 +85,9 @@ export async function orderPdf(o: Purchase, s: Store) {
       12,
       true,
     );
-    const address = o.address ? "Entrega · " + o.address : "Retirada na loja";
+    const address = o.address?.trim()
+      ? "Endereço de entrega: " + o.address.trim().replace(/\s+/g, " ")
+      : "Retirada na loja";
     const lines = address.match(/.{1,73}(?:\s|$)|.{1,73}/g) ?? [];
     lines.forEach((l, i) => text(l, 38, 199 + i * 16));
     y = 226 + lines.length * 16;

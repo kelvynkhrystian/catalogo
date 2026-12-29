@@ -31,3 +31,13 @@ export function remaining(p: Product, size: string, items: Line[] = []) {
     ),
   );
 }
+
+export function byModel(products: Product[]) {
+  const result = new Map<string, Product[]>();
+  for (const p of products) {
+    const group = result.get(p.model);
+    if (group) group.push(p);
+    else result.set(p.model, [p]);
+  }
+  return result;
+}

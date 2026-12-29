@@ -15,7 +15,7 @@ import {
   Box,
   X,
 } from "lucide-react";
-import { grid } from "../../inventory";
+import { byModel, grid } from "../../inventory";
 import { photos } from "../../productPhoto";
 import { money } from "../../shop";
 import { product, deleteProduct } from "./actions";
@@ -288,6 +288,7 @@ export default function Products({
     setModal({ mode, p });
     dialog.current?.showModal();
   }
+  const [selectedColors, selectColor] = useState<Record<string, string>>({});
   const shown = items.filter(
     (p) =>
       normalize([p.model, p.color, p.slug].join(" ")).includes(
@@ -429,81 +430,109 @@ export default function Products({
       )}
       <div className={css.list}>
         {!shown.length && <p role="status">Nenhum produto encontrado.</p>}
-        {shown.map((p) => (
-          <article key={p.slug}>
-            <Image
-              loading="lazy"
-              src={p.image || "/pares/" + photos[p.photo]}
-              alt={p.color}
-              width={150}
-              height={150}
-            />
-            <div>
-              <h3>
-                {p.model}
-                <br />
-                {p.color}
-              </h3>
-              <small>
-                Cód. {p.slug.toUpperCase()}
-                {!p.active && " · Oculto"}
-              </small>
-              <strong>{money(p.price)}</strong>
-              <span>
-                <Box size={16} />
-                Estoque:{" "}
-                {p.stock == null
-                  ? "Não informado"
-                  : p.stock === 1
-                    ? "1 par"
-                    : p.stock + " pares"}
-              </span>
-              {p.bySize && (
+        {Array.from(byModel(shown), ([model, variants]) => {
+          const p =
+            variants.find((v) => v.slug === selectedColors[model]) ??
+            variants[0];
+          return (
+            <article key={model}>
+              <Image
+                loading="lazy"
+                src={p.image || "/pares/" + photos[p.photo]}
+                alt={p.color}
+                width={150}
+                height={150}
+              />
+              <div>
+                <h3>
+                  {p.model}
+                  <br />
+                  {p.color}
+                </h3>
                 <small>
-                  {Object.entries(grid(p))
-                    .map(([s, n]) => s + " × " + n)
-                    .join(" · ")}
+                  Cód. {p.slug.toUpperCase()}
+                  {!p.active && " · Oculto"}
                 </small>
-              )}
-            </div>
-            <div data-actions="" className={css.actions}>
-              <button
-                aria-label={"Ações de " + p.model + " " + p.color}
-                aria-expanded={menu === p.slug}
-                onClick={() => setMenu(menu === p.slug ? "" : p.slug)}
-              >
-                <EllipsisVertical size={21} />
-              </button>
-              {menu === p.slug && (
-                <div>
-                  <button
-                    onClick={() =>
-                      router.push("/login?tab=produtos&editar=" + p.slug)
-                    }
-                  >
-                    <Pencil />
-                    Editar
-                  </button>
-                  <button onClick={() => open("Apagar produto", p)}>
-                    <Trash2 />
-                    Apagar
-                  </button>
-                  {p.active ? (
-                    <Link href={"/produto/" + p.slug}>
-                      <Eye />
-                      Ver
-                    </Link>
-                  ) : (
-                    <button onClick={() => open("Ver produto", p)}>
-                      <Eye />
-                      Ver
+                <strong>{money(p.price)}</strong>
+                <span>
+                  <Box size={16} />
+                  Estoque:{" "}
+                  {p.stock == null
+                    ? "Não informado"
+                    : p.stock === 1
+                      ? "1 par"
+                      : p.stock + " pares"}
+                </span>
+                {p.bySize && (
+                  <small>
+                    {Object.entries(grid(p))
+                      .map(([s, n]) => s + " × " + n)
+                      .join(" · ")}
+                  </small>
+                )}
+              </div>
+              {variants.length > 1 && (
+                <div className={css.options}>
+                  {variants.map((v) => (
+                    <button
+                      key={v.slug}
+                      aria-pressed={p.slug === v.slug}
+                      onClick={() => {
+                        setMenu("");
+                        selectColor({ ...selectedColors, [model]: v.slug });
+                      }}
+                    >
+                      <Image
+                        loading="lazy"
+                        src={v.image || "/pares/" + photos[v.photo]}
+                        width={28}
+                        height={34}
+                        alt=""
+                      />
+                      {v.color}
                     </button>
-                  )}
+                  ))}
                 </div>
               )}
-            </div>
-          </article>
-        ))}
+              <div data-actions="" className={css.actions}>
+                <button
+                  aria-label={"Ações de " + p.model + " " + p.color}
+                  aria-expanded={menu === p.slug}
+                  onClick={() => setMenu(menu === p.slug ? "" : p.slug)}
+                >
+                  <EllipsisVertical size={21} />
+                </button>
+                {menu === p.slug && (
+                  <div>
+                    <button
+                      onClick={() =>
+                        router.push("/login?tab=produtos&editar=" + p.slug)
+                      }
+                    >
+                      <Pencil />
+                      Editar
+                    </button>
+                    <button onClick={() => open("Apagar produto", p)}>
+                      <Trash2 />
+                      Apagar
+                    </button>
+                    {p.active ? (
+                      <Link href={"/produto/" + p.slug}>
+                        <Eye />
+                        Ver
+                      </Link>
+                    ) : (
+                      <button onClick={() => open("Ver produto", p)}>
+                        <Eye />
+                        Ver
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
       <dialog
         ref={dialog}

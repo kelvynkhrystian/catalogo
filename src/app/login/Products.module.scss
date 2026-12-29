@@ -256,3 +256,31 @@ form.editor {
     grid-column: 1/-1;
   }
 }
+.list .options {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 5px;
+  button {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    background: white;
+    color: #10243d;
+    border: 1px solid #dce1e7;
+    padding: 5px 9px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--red);
+    background: #fff5f5;
+    color: var(--red);
+  }
+  img {
+    width: 26px;
+    height: 32px;
+    object-fit: contain;
+  }
+}

@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { photos } from "../../productPhoto";
-import { remaining } from "../../inventory";
+import { byModel, grid, remaining } from "../../inventory";
 import css from "./Sale.module.scss";
 import type { Product } from "@prisma/client";
 import { useState, useRef } from "react";
@@ -11,6 +11,7 @@ import { money, type Line } from "../../shop";
 import styles from "./admin.module.scss";
 export default function Sale({ products }: { products: Product[] }) {
   const [slug, setSlug] = useState(""),
+    [model, selectModel] = useState(""),
     [search, setSearch] = useState(""),
     [chosen, pick] = useState(""),
     [items, setItems] = useState<Line[]>([]),
@@ -32,6 +33,9 @@ export default function Sale({ products }: { products: Product[] }) {
         normalize([v.model, v.color, v.slug].join(" ")).includes(word),
       ),
   );
+  const models = byModel(products);
+  const matchesByModel = byModel(matches);
+  const variants = models.get(model) ?? [];
   const sizes = p?.bySize
     ? p.sizes.split(",").filter((s) => remaining(p, s, items) > 0)
     : [];
@@ -49,19 +53,24 @@ export default function Sale({ products }: { products: Product[] }) {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
+              selectModel("");
               setSlug("");
               pick("");
             }}
           />
         </label>
         <div className={css.results}>
-          {(p ? [p] : matches).map((v) => (
+          {(model
+            ? [p ?? variants[0]].filter(Boolean)
+            : Array.from(matchesByModel.values(), (group) => group[0])
+          ).map((v) => (
             <button
               key={v.slug}
               type="button"
-              aria-pressed={p === v}
+              aria-pressed={!!model}
               onClick={() => {
-                setSlug(p ? "" : v.slug);
+                selectModel(model ? "" : v.model);
+                setSlug("");
                 pick("");
                 setMessage("");
               }}
@@ -75,18 +84,75 @@ export default function Sale({ products }: { products: Product[] }) {
                 unoptimized
               />
               <span>
-                {v.model} {v.color}
-                <small>
-                  {v.slug.toUpperCase()} ·{" "}
-                  {v.bySize ? v.stock + " pares" : "Sem grade"}
-                </small>
-                <b>{money(v.price)}</b>
+                {v.model}
+                {p ? " · " + p.color : ""}
+                {p ? (
+                  <>
+                    <small>{p.slug.toUpperCase()}</small>
+                    <b>{money(p.price)}</b>
+                  </>
+                ) : (
+                  <small>
+                    {models.get(v.model)?.length}{" "}
+                    {models.get(v.model)?.length === 1 ? "cor" : "cores"}
+                  </small>
+                )}
               </span>
-              {p && <small>Trocar</small>}
+              {model && <small>Trocar</small>}
             </button>
           ))}
           {!matches.length && <p>Nenhum produto encontrado.</p>}
         </div>
+        {model && (
+          <div>
+            <strong>Escolha a cor</strong>
+            <div className={css.swatches}>
+              {variants.map((v) => {
+                const balance = v.bySize
+                  ? Math.max(
+                      0,
+                      (v.stock ?? 0) -
+                        items
+                          .filter((row) => row.slug === v.slug)
+                          .reduce((n, row) => n + row.qty, 0),
+                    )
+                  : null;
+                return (
+                  <button
+                    type="button"
+                    aria-label={"Cor " + v.color + " · " + v.slug}
+                    key={v.slug}
+                    aria-pressed={slug === v.slug}
+                    onClick={() => {
+                      setSlug(v.slug);
+                      pick("");
+                      setMessage("");
+                    }}
+                  >
+                    <Image
+                      loading="lazy"
+                      src={v.image || "/pares/" + photos[v.photo]}
+                      alt=""
+                      width={60}
+                      height={64}
+                      unoptimized
+                    />
+                    {v.color}
+                    <small>
+                      {balance === null
+                        ? "Sem grade"
+                        : balance === 0
+                          ? "Esgotado"
+                          : balance === 1
+                            ? "1 par"
+                            : balance + " pares"}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {p && !p.bySize && (
           <p>
             Informe o saldo por tamanho em{" "}
@@ -136,7 +202,15 @@ export default function Sale({ products }: { products: Product[] }) {
               >
                 {sizes.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {s} ·{" "}
+                    {Math.max(
+                      0,
+                      grid(p)[s] -
+                        items
+                          .filter((i) => i.slug === slug && i.size === s)
+                          .reduce((n, i) => n + i.qty, 0),
+                    )}{" "}
+                    un.
                   </option>
                 ))}
               </select>
@@ -222,16 +296,22 @@ export default function Sale({ products }: { products: Product[] }) {
           </label>
           <label>
             Recebimento
-            <select onChange={(e) => setDelivery(e.target.value === "Entrega")}>
+            <select
+              value={delivery ? "Entrega" : "Retirada"}
+              onChange={(e) => setDelivery(e.target.value === "Entrega")}
+            >
               <option>Retirada</option>
               <option>Entrega</option>
             </select>
           </label>
           {delivery && (
-            <label>
-              Endereço
-              <input
-                placeholder="Rua, número, bairro e cidade"
+            <label style={{ gridColumn: "1/-1" }}>
+              Endereço de entrega
+              <textarea
+                rows={3}
+                maxLength={220}
+                autoComplete="street-address"
+                placeholder="Rua, número, bairro, cidade e complemento"
                 name="address"
                 required
                 minLength={8}

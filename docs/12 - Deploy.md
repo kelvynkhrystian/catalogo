@@ -22,10 +22,10 @@ C:\xampp\mysql\bin\mysqldump.exe -u USUARIO -p --single-transaction --hex-blob -
 Inclui imagens do banco. Guarde também Git, public e segredos separadamente, criptografados. Faça cópia diária com rotação. Teste em base vazia separada abrindo o cliente mysql nessa base e executando `SOURCE C:/Backups/ari.sql`. Confira contagens, fotos e pedidos antes de qualquer troca. Revise espaço, erros, ativos sem referência e atualizações mensalmente.
 
 [[00 - Dashboard]]
-Em Configurações → Backup exporte o catálogo JSON e confira a prévia no destino. O limite é 64 MB. A importação atualiza os códigos coincidentes e a loja. Não inclui pedidos, registros ou autenticação.
+Em Configurações → Backup exporte o catálogo JSON e confira a prévia no destino. O limite é 64 MB. A importação atualiza os códigos coincidentes e a loja. A versão ari-2 inclui os pedidos, despesas, registros e notificações, visitas, fotos vinculadas e frequência da agenda. Conta, senha, sessão, chaves e outras cópias ficam fora. O arquivo JSON contém dados pessoais e não é criptografado. Restrinja o acesso e guarde em armazenamento criptografado.
 WhatsApp da loja em Configurações → Geral. Para enviar PDF pela API da Meta configure WHATSAPP_PHONE_ID, WHATSAPP_TOKEN e WHATSAPP_GRAPH_VERSION no servidor. O número da API deve corresponder à loja. Sem essas variáveis o painel oferece anexo manual para pedidos confirmados.
 
 ### Agenda do catálogo
 Em Configurações → Backup, escolha uma cópia diária (padrão), semanal, a cada 30 dias ou pause. A primeira execução ocorre ao iniciar o servidor. Trocar a frequência reinicia a contagem. O processo Node verifica pendências a cada minuto e retoma ao iniciar. Falhas têm nova tentativa após 15 minutos. A rotação mantém sete cópias por padrão e acontece após uma gravação bem-sucedida. A agenda mostra o horário de Boa Vista.
 
-O JSON comprimido fica no mesmo banco, dividido em partes de 512 KiB. Baixe o arquivo e use Importar catálogo para conferir e restaurar. Mantenha também o backup completo externo para recuperar o banco em caso de perda.
+O JSON comprimido fica no mesmo banco, dividido em partes de 512 KiB. Baixe o arquivo e use Restaurar backup para conferir os totais. Confirme com a senha atual do administrador do destino. A importação mantém registros ausentes do arquivo e atualiza pedidos com o mesmo identificador. Mantenha também o backup completo externo para recuperar o banco em caso de perda.
