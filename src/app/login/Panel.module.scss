@@ -208,8 +208,7 @@
   padding: 0 14px;
   background: var(--red);
   color: white;
-  button,
-  a {
+  > button {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -219,28 +218,18 @@
     border: 1px solid #ffffff70;
     border-radius: 12px;
   }
-  a span {
-    display: none;
-  }
 }
 @media (min-width: 1024px) {
   .side {
     display: block;
   }
   .brand button,
-  .top button {
+  .top > button:first-child {
     display: none;
   }
   .top {
     padding: 0 32px;
     justify-content: flex-end;
-    a span {
-      display: block;
-    }
-    a {
-      padding: 0 14px;
-      font-size: 14px;
-    }
   }
 }
 
@@ -265,7 +254,7 @@
     filter: none;
     mix-blend-mode: normal;
   }
-  strong {
+  h1 {
     color: var(--red);
     font-size: 16px;
     line-height: 1.2;

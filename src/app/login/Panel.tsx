@@ -16,6 +16,7 @@ import {
   Store,
   ChevronRight,
 } from "lucide-react";
+import Activity from "./Activity";
 import { Logo } from "../../Logo";
 import { logout } from "./actions";
 import css from "./Panel.module.scss";
@@ -142,14 +143,12 @@ export default function Panel({
         </button>
         <div className={css.title}>
           <Logo src={logo} />
-          <strong>
+          <h1>
+            {tab === "notificacoes" ? "Notificações" : null}
             {[...pages, ...inventory].find(([key]) => key === tab)?.[1]}
-          </strong>
+          </h1>
         </div>
-        <Link href="/" aria-label="Ver loja">
-          <Store size={20} />
-          <span>Ver loja</span>
-        </Link>
+        <Activity />
       </header>
     </>
   );

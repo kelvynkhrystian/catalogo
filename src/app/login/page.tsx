@@ -1,7 +1,14 @@
+import Activity from "./Activity";
 import Login from "./Login";
 import Link from "next/link";
 import { db, store } from "../../db";
-import { authorized, settings, product, status } from "./actions";
+import {
+  authorized,
+  deleteProduct,
+  settings,
+  product,
+  status,
+} from "./actions";
 import styles from "./admin.module.scss";
 import { categories, money } from "../../shop";
 import type { Product } from "@prisma/client";
@@ -108,6 +115,24 @@ function Editor({ p }: { p?: Product }) {
         </div>
         <button>Salvar produto</button>
       </form>
+      {p && (
+        <details>
+          <summary>Excluir produto</summary>
+          <form action={deleteProduct}>
+            <input type="hidden" name="slug" value={p.slug} />
+            <label>
+              Para excluir definitivamente, digite {p.slug}
+              <input
+                required
+                name="confirmation"
+                pattern={p.slug}
+                autoComplete="off"
+              />
+            </label>
+            <button>Confirmar exclusão</button>
+          </form>
+        </details>
+      )}
     </details>
   );
 }
@@ -129,9 +154,14 @@ export default async function Admin({
 
   const tab =
     requested &&
-    ["geral", "categorias", "pedidos", "produtos", "configuracoes"].includes(
-      requested,
-    )
+    [
+      "notificacoes",
+      "geral",
+      "categorias",
+      "pedidos",
+      "produtos",
+      "configuracoes",
+    ].includes(requested)
       ? requested
       : "dashboard";
   const filter = Object.entries(categories).find(([key]) => key === categoria);
@@ -163,9 +193,10 @@ export default async function Admin({
         )}
         {tab === "dashboard" ? (
           <Dashboard />
+        ) : tab === "notificacoes" ? (
+          <Activity key={n} page={n} />
         ) : tab === "configuracoes" ? (
           <section>
-            <h2>Configurações</h2>
             <form action={settings}>
               <label>
                 WhatsApp da loja com DDD
@@ -218,7 +249,6 @@ export default async function Admin({
           </section>
         ) : tab === "geral" ? (
           <section>
-            <h2>Estoque geral</h2>
             <div className={styles.row}>
               Produtos cadastrados<b>{stock.length}</b>
             </div>
@@ -237,7 +267,6 @@ export default async function Admin({
           </section>
         ) : tab === "categorias" ? (
           <section>
-            <h2>Categorias</h2>
             {Object.entries(categories).map(([id, label]) => (
               <Link
                 key={id}
@@ -260,7 +289,7 @@ export default async function Admin({
           </section>
         ) : tab === "produtos" ? (
           <section>
-            <h2>Produtos{filter && " · " + filter[1]}</h2>
+            {filter && <h2>{filter[1]}</h2>}
             {filter && <Link href="/login?tab=produtos">Ver todos</Link>}
             <Editor />
             {(
@@ -278,7 +307,6 @@ export default async function Admin({
           </section>
         ) : (
           <section>
-            <h2>Pedidos</h2>
             {!orders.length && <p>Nenhum pedido recebido.</p>}
             {orders.slice(0, 20).map((o) => (
               <details key={o.id}>

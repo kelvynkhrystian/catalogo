@@ -84,8 +84,12 @@ test("painel privado e aparência", async ({ page }) => {
     .fill(process.env.ADMIN_PASSWORD!);
   await page.getByText("Entrar").click();
   await expect(
-    page.getByRole("heading", { name: "Painel da loja" }),
+    page.getByRole("heading", { name: "Painel geral" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /Notificações/ }).click();
+  await page.getByRole("link", { name: "Ver todas as notificações" }).click();
+  await expect(page.getByText("Histórico de atividades")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Entrada no painel").first()).toBeVisible();
   await page.setViewportSize({ width: 379, height: 729 });
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("button", { name: "Estoque" }).click();
@@ -94,9 +98,7 @@ test("painel privado e aparência", async ({ page }) => {
     .screenshot({ path: "test-results/menu.png", animations: "disabled" });
   await page.getByRole("link", { name: "Categorias", exact: true }).click();
   await page.getByRole("link", { name: /Promoções/ }).click();
-  await expect(
-    page.getByRole("heading", { name: /Produtos · Promoções/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Promoções" })).toBeVisible();
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("link", { name: "Configurações" }).click();
   await page.setViewportSize({ width: 1280, height: 800 });

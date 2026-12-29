@@ -33,7 +33,6 @@ export default async function Dashboard() {
   ] as const;
   return (
     <>
-      <h1>Painel da loja</h1>
       <div className={styles.cards}>
         {cards.map(([label, value, hint, Icon]) => (
           <article key={label}>

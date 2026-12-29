@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import sharp from "sharp";
+import { money } from "../../shop";
 const digest = (v: string) => createHash("sha256").update(v).digest();
 const key = "ari_admin";
 const attempts: number[] = [];
@@ -30,15 +31,30 @@ export async function login(form: FormData) {
     !timingSafeEqual(digest(String(form.get("password"))), digest(password))
   ) {
     if (attempts.length < 10) attempts.push(Date.now());
+    if (attempts.length === 1)
+      await db.activity.create({
+        data: {
+          title: "Acesso negado",
+          detail: "Tentativa de entrada no painel.",
+        },
+      });
     log("acesso.negado");
     redirect("/login?erro=acesso");
   }
   const token = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + 8 * 3600000);
   await db.session.deleteMany({ where: { expires: { lt: new Date() } } });
-  await db.session.create({
-    data: { hash: digest(token).toString("hex"), expires },
-  });
+  await db.$transaction([
+    db.session.create({
+      data: { hash: digest(token).toString("hex"), expires },
+    }),
+    db.activity.create({
+      data: {
+        title: "Entrada no painel",
+        detail: "Sessão administrativa iniciada.",
+      },
+    }),
+  ]);
   (await cookies()).set(key, token, {
     httpOnly: true,
     secure: process.env.APP_URL?.startsWith("https://"),
@@ -51,9 +67,18 @@ export async function login(form: FormData) {
 }
 export async function logout() {
   const jar = await cookies();
-  await db.session.deleteMany({
-    where: { hash: digest(jar.get(key)?.value || "").toString("hex") },
-  });
+  await guard();
+  await db.$transaction([
+    db.session.deleteMany({
+      where: { hash: digest(jar.get(key)?.value || "").toString("hex") },
+    }),
+    db.activity.create({
+      data: {
+        title: "Saída do painel",
+        detail: "Sessão administrativa encerrada.",
+      },
+    }),
+  ]);
   jar.delete(key);
   redirect("/login");
 }
@@ -103,14 +128,20 @@ export async function settings(f: FormData) {
     .safeParse(Object.fromEntries(f));
   if (!v.success) finish("configuracoes", false);
   try {
-    await db.store.update({
-      where: { id: 1 },
-      data: {
-        ...v.data,
-        logo: await upload(f, "logo"),
-        favicon: await upload(f, "favicon"),
-        footer: await upload(f, "footer"),
-      },
+    const data = {
+      ...v.data,
+      logo: await upload(f, "logo"),
+      favicon: await upload(f, "favicon"),
+      footer: await upload(f, "footer"),
+    };
+    await db.$transaction(async (tx) => {
+      const before = await tx.store.findUniqueOrThrow({ where: { id: 1 } });
+      const after = await tx.store.update({ where: { id: 1 }, data });
+      const detail = changes(before, after);
+      if (detail)
+        await tx.activity.create({
+          data: { title: "Configurações alteradas", detail },
+        });
     });
   } catch {
     finish("configuracoes", false);
@@ -156,10 +187,25 @@ export async function product(f: FormData) {
       active: f.has("active"),
       image,
     };
-    if (f.has("new")) {
-      if (!image) throw Error();
-      await db.product.create({ data: { ...data, photo: 0 } });
-    } else await db.product.update({ where: { slug: data.slug }, data });
+    await db.$transaction(async (tx) => {
+      const adding = f.has("new");
+      if (adding && !image) throw Error();
+      const where = { slug: data.slug };
+      const before = adding
+        ? null
+        : await tx.product.findUniqueOrThrow({ where });
+      const after = adding
+        ? await tx.product.create({ data: { ...data, photo: 0 } })
+        : await tx.product.update({ where, data });
+      const diff = before ? changes(before, after) : money(after.price);
+      if (diff)
+        await tx.activity.create({
+          data: {
+            title: adding ? "Produto cadastrado" : "Produto alterado",
+            detail: productName(after) + " · " + diff,
+          },
+        });
+    });
   } catch {
     finish("produtos", false);
   }
@@ -174,9 +220,108 @@ export async function status(f: FormData) {
     })
     .safeParse(Object.fromEntries(f));
   if (!v.success) finish("pedidos", false);
-  await db.purchase.update({
-    where: { id: v.data.id },
-    data: { status: v.data.status },
+  await db.$transaction(async (tx) => {
+    const where = { id: v.data.id };
+    const old = await tx.purchase.findUniqueOrThrow({ where });
+    if (old.status === v.data.status) return;
+    await tx.purchase.update({ where, data: { status: v.data.status } });
+    await tx.activity.create({
+      data: {
+        title: "Situação do pedido alterada",
+        detail:
+          "#" +
+          old.id.slice(0, 8).toUpperCase() +
+          " · " +
+          old.status +
+          " → " +
+          v.data.status,
+      },
+    });
   });
   finish("pedidos");
+}
+const labels: Record<string, string> = {
+  model: "Modelo",
+  color: "Cor",
+  category: "Categoria",
+  price: "Preço",
+  original: "Preço anterior",
+  sizes: "Tamanhos",
+  active: "Visível",
+  featured: "Mais vendidos",
+  image: "Foto",
+  description: "Descrição",
+  whatsapp: "WhatsApp",
+  primaryColor: "Cor principal",
+  background: "Fundo",
+  logo: "Logo",
+  favicon: "Favicon",
+  footer: "Rodapé",
+};
+function changes(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+) {
+  return Object.entries(labels)
+    .filter(([k]) => before[k] !== after[k])
+    .map(([k, label]) => {
+      if (
+        [
+          "description",
+          "image",
+          "whatsapp",
+          "logo",
+          "favicon",
+          "footer",
+        ].includes(k)
+      )
+        return label;
+      const format = (value: unknown) =>
+        value == null
+          ? "—"
+          : typeof value === "boolean"
+            ? value
+              ? "Sim"
+              : "Não"
+            : typeof value === "number"
+              ? money(value)
+              : String(value);
+      return label + ": " + format(before[k]) + " → " + format(after[k]);
+    })
+    .join(" · ");
+}
+function productName(p: { model: string; color: string; slug: string }) {
+  return p.model + " " + p.color + " (" + p.slug + ")";
+}
+export async function deleteProduct(form: FormData) {
+  await guard();
+  const slug = String(form.get("slug"));
+  if (!slug || form.get("confirmation") !== slug) finish("produtos", false);
+  await db.$transaction(async (tx) => {
+    const removed = await tx.product.delete({ where: { slug } });
+    await tx.activity.create({
+      data: {
+        title: "Produto excluído",
+        detail: productName(removed) + " · " + money(removed.price),
+      },
+    });
+  });
+  finish("produtos");
+}
+export async function activityFeed(page = 1) {
+  await guard();
+  const skip = (z.number().int().min(1).max(100000).parse(page) - 1) * 20;
+  const [items, count] = await db.$transaction([
+    db.activity.findMany({ orderBy: { id: "desc" }, skip, take: 21 }),
+    db.activity.count({ where: { readAt: null } }),
+  ]);
+  return { items: items.slice(0, 20), more: items.length > 20, count };
+}
+export async function markRead(id: number, all = false) {
+  await guard();
+  z.number().int().positive().parse(id);
+  await db.activity.updateMany({
+    where: { id: all ? { lte: id } : id, readAt: null },
+    data: { readAt: new Date() },
+  });
 }

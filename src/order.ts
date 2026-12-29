@@ -1,7 +1,7 @@
 "use server";
 import { isDeepStrictEqual } from "node:util";
 import { db, log, store } from "./db";
-import { purchase, quote } from "./shop";
+import { money, purchase, quote } from "./shop";
 export async function order(input: unknown) {
   const data = purchase.safeParse(input);
   if (!data.success) return { error: "Confira os dados do pedido." };
@@ -20,10 +20,17 @@ export async function order(input: unknown) {
       rows,
       total,
     };
-    const saved = await db.purchase.upsert({
-      where: { id },
-      create: record,
-      update: {},
+    const saved = await db.$transaction(async (tx) => {
+      const existing = await tx.purchase.findUnique({ where: { id } });
+      if (existing) return existing;
+      const created = await tx.purchase.create({ data: record });
+      await tx.activity.create({
+        data: {
+          title: "Novo pedido",
+          detail: "#" + id.slice(0, 8).toUpperCase() + " · " + money(total),
+        },
+      });
+      return created;
     });
     if (
       saved.name !== record.name ||
