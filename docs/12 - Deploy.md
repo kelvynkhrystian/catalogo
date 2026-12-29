@@ -24,3 +24,8 @@ Inclui imagens do banco. Guarde também Git, public e segredos separadamente, cr
 [[00 - Dashboard]]
 Em Configurações → Backup exporte o catálogo JSON e confira a prévia no destino. O limite é 64 MB. A importação atualiza os códigos coincidentes e a loja. Não inclui pedidos, registros ou autenticação.
 WhatsApp da loja em Configurações → Geral. Para enviar PDF pela API da Meta configure WHATSAPP_PHONE_ID, WHATSAPP_TOKEN e WHATSAPP_GRAPH_VERSION no servidor. O número da API deve corresponder à loja. Sem essas variáveis o painel oferece anexo manual para pedidos confirmados.
+
+### Agenda do catálogo
+Em Configurações → Backup, escolha uma cópia diária (padrão), semanal, a cada 30 dias ou pause. A primeira execução ocorre ao iniciar o servidor. Trocar a frequência reinicia a contagem. O processo Node verifica pendências a cada minuto e retoma ao iniciar. Falhas têm nova tentativa após 15 minutos. A rotação mantém sete cópias por padrão e acontece após uma gravação bem-sucedida. A agenda mostra o horário de Boa Vista.
+
+O JSON comprimido fica no mesmo banco, dividido em partes de 512 KiB. Baixe o arquivo e use Importar catálogo para conferir e restaurar. Mantenha também o backup completo externo para recuperar o banco em caso de perda.

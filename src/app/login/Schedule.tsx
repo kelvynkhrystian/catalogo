@@ -1,0 +1,112 @@
+import { db } from "../../db";
+import { afterDays } from "../../autoBackup";
+import { authorized } from "./actions";
+import { redirect } from "next/navigation";
+import { History, Download } from "lucide-react";
+import styles from "./admin.module.scss";
+async function save(form: FormData) {
+  "use server";
+  if (!(await authorized())) redirect("/login");
+  const days = Number(form.get("days")),
+    keep = Number(form.get("keep"));
+  if (![0, 1, 7, 30].includes(days) || ![3, 7, 10, 15, 30].includes(keep))
+    redirect("/login?tab=backup&erro=1");
+  await db.$transaction(async (tx) => {
+    const current = await tx.backupSchedule.findUniqueOrThrow({
+      where: { id: 1 },
+    });
+    await tx.backupSchedule.update({
+      where: { id: 1 },
+      data: {
+        days,
+        keep,
+        ...(days !== current.days
+          ? { nextRun: afterDays(days), failed: false }
+          : {}),
+      },
+    });
+    await tx.activity.create({
+      data: {
+        title: "Agenda de backup alterada",
+        detail: days
+          ? "A cada " + days + " dia(s), mantendo " + keep + " cópias."
+          : "Backup automático pausado.",
+      },
+    });
+  });
+  redirect("/login?tab=backup&ok=1");
+}
+function date(d: Date) {
+  return d.toLocaleString("pt-BR", {
+    timeZone: "America/Boa_Vista",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+}
+export default async function Schedule() {
+  const config = await db.backupSchedule.findUniqueOrThrow({
+    where: { id: 1 },
+  });
+  const copies = await db.snapshot.findMany({ orderBy: { id: "desc" } });
+  return (
+    <>
+      <section>
+        <h2>
+          <History size={20} />
+          Backup automático
+        </h2>
+        <form action={save}>
+          <label>
+            Frequência
+            <select name="days" defaultValue={config.days}>
+              <option value="1">Diária</option>
+              <option value="7">Semanal</option>
+              <option value="30">A cada 30 dias</option>
+              <option value="0">Pausado</option>
+            </select>
+          </label>
+          <label>
+            Guardar
+            <select name="keep" defaultValue={config.keep}>
+              {[3, 7, 10, 15, 30].map((n) => (
+                <option key={n} value={n}>
+                  {n} cópias
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>
+            {config.days
+              ? (config.failed
+                  ? "Falha. Nova tentativa em "
+                  : "Próxima cópia em ") +
+                date(config.nextRun) +
+                " (Boa Vista)."
+              : "Agenda pausada."}
+          </p>
+          <button>Salvar agendamento</button>
+        </form>
+        <p>
+          As cópias ficam no banco da loja e incluem o catálogo e as
+          configurações. Pedidos, financeiro e acessos ficam de fora. Baixe uma
+          cópia para guardar em outro local.
+        </p>
+      </section>
+      <section>
+        <h2>Cópias automáticas</h2>
+        {copies.length === 0 && <p>Nenhuma cópia criada.</p>}
+        {copies.map((c) => (
+          <a
+            className={styles.row}
+            key={c.id}
+            href={"/login/backup?id=" + c.id}
+            download
+          >
+            <Download size={18} />
+            {date(c.created)} · {c.products} produtos
+          </a>
+        ))}
+      </section>
+    </>
+  );
+}

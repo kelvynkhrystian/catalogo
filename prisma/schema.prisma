@@ -88,3 +88,26 @@ model Expense {
  amount Int
  createdAt DateTime @default(now())
 }
+
+model BackupSchedule {
+  id Int @id
+  days Int @default(1)
+  keep Int @default(7)
+  nextRun DateTime @default(now())
+  failed Boolean @default(false)
+}
+
+model Snapshot {
+  id Int @id @default(autoincrement())
+  created DateTime @default(now())
+  products Int
+  parts SnapshotPart[]
+}
+
+model SnapshotPart {
+  snapshotId Int
+  part Int
+  data Bytes @db.LongBlob
+  snapshot Snapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  @@id([snapshotId, part])
+}

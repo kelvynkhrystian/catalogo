@@ -340,6 +340,15 @@ test("backup protegido, prévia e restauração de catálogo", async ({ page }) 
   await page.getByRole("button", { name: "Configurações" }).click();
   await page.getByRole("link", { name: "Backup", exact: true }).click();
   await expect(page.getByText("Baixar backup")).toBeVisible();
+  const copy = page.locator('main a[href*="/login/backup?id="]').first();
+  await expect(copy).toBeVisible();
+  const downloaded = await page.request.get((await copy.getAttribute("href"))!);
+  expect((await downloaded.json()).products.length).toBeGreaterThan(0);
+  await page.getByLabel("Frequência").selectOption("7");
+  await page.getByText("Salvar agendamento").click();
+  await expect(page.getByText("Alterações salvas.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Frequência")).toHaveValue("7");
   const result = await page.request.get("/login/backup");
   expect(result.ok()).toBeTruthy();
   const backup = await result.json();

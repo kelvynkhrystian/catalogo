@@ -1,3 +1,4 @@
+import Schedule from "./Schedule";
 import Finance from "./Finance";
 import Orders from "./Orders";
 import Sale from "./Sale";
@@ -130,7 +131,9 @@ export default async function Admin({
         {tab === "dashboard" ? (
           <Dashboard />
         ) : tab === "backup" ? (
-          <Backup />
+          <Backup>
+            <Schedule />
+          </Backup>
         ) : tab === "registros" ? (
           <Activity key={n} page={n} records />
         ) : tab === "notificacoes" ? (
@@ -148,7 +151,8 @@ export default async function Admin({
               </h2>
               <label>
                 Nome da loja
-                <input placeholder="Ex. Ari das Havaianas"
+                <input
+                  placeholder="Ex. Ari das Havaianas"
                   name="storeName"
                   required
                   maxLength={100}
@@ -157,7 +161,8 @@ export default async function Admin({
               </label>
               <label>
                 Descrição da loja
-                <textarea placeholder="Conte um pouco sobre a loja"
+                <textarea
+                  placeholder="Conte um pouco sobre a loja"
                   name="about"
                   maxLength={191}
                   rows={3}
@@ -182,7 +187,12 @@ export default async function Admin({
               </label>
               <label>
                 WhatsApp da loja com DDD
-                <input placeholder="5595999999999" name="whatsapp" required defaultValue={s.whatsapp} />
+                <input
+                  placeholder="5595999999999"
+                  name="whatsapp"
+                  required
+                  defaultValue={s.whatsapp}
+                />
               </label>
             </section>
             <section>

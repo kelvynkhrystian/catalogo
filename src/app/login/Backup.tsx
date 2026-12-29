@@ -10,7 +10,7 @@ type Preview = {
   updated: number;
   images: number;
 };
-export default function Backup() {
+export default function Backup({ children }: { children: React.ReactNode }) {
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<Preview>();
   const [busy, setBusy] = useState(false);
@@ -52,6 +52,7 @@ export default function Backup() {
   }
   return (
     <div className={styles.config}>
+      {children}
       <section>
         <h2>
           <Download size={20} />
