@@ -14,9 +14,15 @@ const current = () =>
     (el) => el.offsetWidth,
   );
 const targets =
-  ".grid article,.hero,.benefits>div,.cats>a,.filters>*,.heading,.detail>*,.panel>*,.promo,main>h1,main>button,main>section:not(.panel,.detail):not(:has(details)),main>section>details,main>form>section,main>div>article,main>div>section,main>div:has(>strong):not(.heading),.empty";
+  "main>nav,main>div:has(>h2),main>div:has(input[type=search]),main>section>form>label,main>h2,main>div>details,main>div>form,main>div>div>article,main>div:has(>nav),main>form>button,.grid article,.hero,.benefits>div,.cats>a,.filters>*,.heading,.detail>*,.panel>*,.promo,main>h1,main>button,main>section:not(.panel,.detail):not(:has(details)),main>section>details,main>form>section,main>div>article,main>div>section,main>div:has(>strong):not(.heading),.empty";
 function parts(main: HTMLElement) {
-  return Array.from(main.querySelectorAll<HTMLElement>(targets))
+  return Array.from(
+    main.querySelectorAll<HTMLElement>(
+      main.hasAttribute("data-access")
+        ? "section>header,section>form,section>form>*"
+        : targets,
+    ),
+  )
     .filter((el) => {
       const r = el.getBoundingClientRect();
       return (
@@ -51,8 +57,7 @@ class Flow extends Component<Props> {
       return null;
     this.cleanup?.();
     const source = current();
-    if (!source?.parentElement || source.querySelector("input[type=password]"))
-      return null;
+    if (!source?.parentElement) return null;
     const next = index();
     const back =
       next !== undefined && this.position !== undefined
@@ -65,14 +70,22 @@ class Flow extends Component<Props> {
     layer.setAttribute("aria-hidden", "true");
     layer.style.cssText =
       "position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:3";
-    const shell = source.parentElement.cloneNode(false) as HTMLElement;
+    const shell =
+      source.parentElement === document.body
+        ? document.createElement("div")
+        : (source.parentElement.cloneNode(false) as HTMLElement);
     shell.style.cssText =
       "background:transparent;display:block;padding:0;min-height:0";
     const main = source.cloneNode(true) as HTMLElement;
     main.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
     main.querySelectorAll("input,textarea").forEach((el) => {
-      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
         el.value = "";
+        el.defaultValue = "";
+        el.removeAttribute("value");
+        el.removeAttribute("name");
+        el.setAttribute("autocomplete", "off");
+      }
     });
     Object.assign(main.style, {
       position: "absolute",
@@ -163,11 +176,17 @@ export default function PageFlow() {
         path === "/login"
           ? path +
             "?" +
-            (query.get("tab") || "dashboard") +
+            (query.get("recover") === "1"
+              ? "recover"
+              : query.get("tab") || "access") +
             "/" +
             (query.get("categoria") || "") +
             "/" +
-            (query.get("page") || "1")
+            (query.get("page") || "1") +
+            "/" +
+            (query.get("editar") || "") +
+            "/" +
+            (query.get("cor") || "")
           : path
       }
     />

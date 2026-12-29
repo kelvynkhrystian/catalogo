@@ -42,7 +42,7 @@ export default function Login({
   const ConfirmIcon = showConfirm ? EyeOff : Eye;
   const Toggle = visible ? EyeOff : Eye;
   return (
-    <main className={styles.screen}>
+    <main data-access="" className={styles.screen}>
       <section>
         <header>
           <TreePalm aria-hidden="true" />
@@ -84,7 +84,8 @@ export default function Login({
               <label htmlFor="key">Chave de recuperação</label>
               <div className={styles.field}>
                 <LockKeyhole size={19} />
-                <input placeholder="Digite a chave de recuperação"
+                <input
+                  placeholder="Digite a chave de recuperação"
                   id="key"
                   name="key"
                   type="password"
@@ -120,7 +121,8 @@ export default function Login({
               <label htmlFor="confirm">Confirme a senha</label>
               <div className={styles.field}>
                 <LockKeyhole size={19} />
-                <input placeholder="Repita a nova senha"
+                <input
+                  placeholder="Repita a nova senha"
                   id="confirm"
                   name="confirm"
                   type={showConfirm ? "text" : "password"}

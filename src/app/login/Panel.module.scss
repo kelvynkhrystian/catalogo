@@ -20,17 +20,20 @@
   background: #12151c66;
   backdrop-filter: blur(3px);
 }
-.drawer[open] {
-  animation: slide 0.22s ease-out;
-}
-@keyframes slide {
-  from {
-    transform: translateX(-100%);
+@media (prefers-reduced-motion: no-preference) {
+  .drawer .sub > * {
+    animation: subIn 0.26s ease-out backwards;
+    @for $n from 1 through 10 {
+      &:nth-child(#{$n}) {
+        animation-delay: ($n - 1) * 35ms;
+      }
+    }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .drawer[open] {
-    animation: none;
+@keyframes subIn {
+  from {
+    opacity: 0;
+    transform: translate(-22px, -6px);
   }
 }
 :global(body):has(.drawer[open]) {

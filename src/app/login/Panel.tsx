@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Wallet,
@@ -69,13 +70,66 @@ export default function Panel({
     media.addEventListener("change", close);
     return () => media.removeEventListener("change", close);
   }, []);
+  const router = useRouter();
+  function flow(exit = false, href?: string) {
+    const el = ref.current;
+    if (!el?.open || el.dataset.closing) return;
+    const finish = () => {
+      if (exit) {
+        el.close();
+        delete el.dataset.closing;
+        if (href) router.push(href);
+      }
+    };
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      finish();
+      return;
+    }
+    if (exit) el.dataset.closing = "true";
+    el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    const rows = el.querySelectorAll(
+      "div:first-child > nav > *, nav + a, nav ~ form, ." + css.brand,
+    );
+    rows.forEach((row, i) =>
+      row.animate(
+        [
+          { opacity: 0, transform: "translate(-52px,-8px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        {
+          delay: exit ? i * 12 : 80 + i * 38,
+          duration: exit ? 150 : 300,
+          direction: exit ? "reverse" : "normal",
+          fill: exit ? "forwards" : "backwards",
+          easing: "ease-out",
+        },
+      ),
+    );
+    const slide = el.animate(
+      [{ transform: "translateX(-100%)" }, { transform: "none" }],
+      {
+        duration: exit ? 270 : 360,
+        easing: exit ? "ease-in" : "cubic-bezier(.2,.75,.2,1)",
+        direction: exit ? "reverse" : "normal",
+      },
+    );
+    if (exit) slide.onfinish = finish;
+  }
+  function navigate(href: string) {
+    return (e: { preventDefault: () => void }) => {
+      if (ref.current?.open) {
+        e.preventDefault();
+        flow(true, href);
+      }
+    };
+  }
   const links = (
     <div className={css.links}>
       <div className={css.brand}>
         <div className={css.mark}>
           <Logo src={logo} />
         </div>
-        <button aria-label="Fechar menu" onClick={() => ref.current?.close()}>
+        <button aria-label="Fechar menu" onClick={() => flow(true)}>
           <X />
         </button>
       </div>
@@ -99,7 +153,7 @@ export default function Panel({
                         key={id}
                         href={"/login?tab=" + id}
                         aria-current={tab === id ? "page" : undefined}
-                        onClick={() => ref.current?.close()}
+                        onNavigate={(e) => navigate("/login?tab=" + id)(e)}
                       >
                         <Item size={18} />
                         {name}
@@ -120,7 +174,7 @@ export default function Panel({
               key={key}
               href={"/login?tab=" + key}
               aria-current={tab === key ? "page" : undefined}
-              onClick={() => ref.current?.close()}
+              onNavigate={(e) => navigate("/login?tab=" + key)(e)}
             >
               <Icon size={19} />
               {label}
@@ -129,7 +183,7 @@ export default function Panel({
           ),
         )}
       </nav>
-      <Link href="/">
+      <Link href="/" onNavigate={(e) => navigate("/")(e)}>
         <Store size={18} />
         Ver loja
       </Link>
@@ -148,9 +202,16 @@ export default function Panel({
         ref={ref}
         aria-label="Menu administrativo"
         className={css.drawer}
-        onClose={() => setOpen(false)}
+        onCancel={(e) => {
+          e.preventDefault();
+          flow(true);
+        }}
+        onClose={() => {
+          setOpen(false);
+          if (ref.current) delete ref.current.dataset.closing;
+        }}
         onClick={(e) => {
-          if (e.target === e.currentTarget) ref.current?.close();
+          if (e.target === e.currentTarget) flow(true);
         }}
       >
         {links}
@@ -161,6 +222,7 @@ export default function Panel({
           aria-expanded={open}
           onClick={() => {
             ref.current?.showModal();
+            flow();
             setOpen(true);
           }}
         >
