@@ -7,10 +7,20 @@
   display: grid;
   place-items: center;
   background: var(--red);
-  height: 118px;
+  height: 100px;
+  &[data-field="footer"] {
+    height: 144px;
+    img {
+      width: 240px;
+      height: 106px;
+    }
+  }
+  &[data-field="logo"] img {
+    width: min(82%, 300px);
+    height: 60px;
+  }
   overflow: hidden;
-  &[data-field="favicon"],
-  &[data-field="brand"] {
+  &[data-field="favicon"] {
     background: #f5f6f8;
   }
   img {
@@ -23,12 +33,12 @@
   }
   :global(.logo) {
     display: block;
-    width: min(80%, 260px);
+    width: min(82%, 300px);
     mix-blend-mode: screen;
     filter: grayscale(1) contrast(2);
   }
   > span:not(:global(.logo)) {
-    width: 190px;
+    width: min(76%, 240px);
     border-width: 3px;
   }
 }

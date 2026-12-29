@@ -17,3 +17,5 @@ O painel inicia na semana de Boa Vista. Visitas são sessões iniciadas no perí
 Use loading="lazy" nas fotos de produtos, categorias, banners promocionais e prévias do painel. Reserve o espaço da imagem antes de carregar. Na vitrine, mantenha o skeleton até o carregamento ou erro, sem atrasos artificiais. Preserve a entrada em sequência e respeite movimento reduzido.
 
 Estoque geral usa quatro blocos clicáveis. Visíveis e Ocultos abrem Produtos com filtro. O lápis em Categorias permite alterar nome e capa, inclusive em Promoções. A seleção de itens em promoção continua automática. Uma capa personalizada acompanha o backup. A opção de foto automática usa um produto visível quando disponível.
+
+Identidade visual usa uma logo horizontal de 1200 × 180 px para cabeçalho, login, imagem de pedido e PDF. Favicon de 128 × 128 px e marca do rodapé de 912 × 400 px são separados.

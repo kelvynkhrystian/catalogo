@@ -520,6 +520,10 @@
     flex-wrap: wrap;
     gap: 16px;
   }
+  footer :global(.logo.custom) {
+    aspect-ratio: 2.28;
+    background-position: center;
+  }
   footer :global(.logo) {
     width: min(300px, 76vw);
   }
@@ -589,6 +593,18 @@
   :global(.empty) a,
   :global(.error) {
     color: var(--red);
+  }
+  :global(.receiptLogo) {
+    display: grid;
+    place-items: center;
+    background: var(--red);
+    padding: 18px 12px;
+    margin-bottom: 16px;
+    border-radius: 12px;
+    :global(.logo) {
+      width: min(88%, 280px);
+      background-position: center;
+    }
   }
   :global(.receipt) {
     padding: 12px;

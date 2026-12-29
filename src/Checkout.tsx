@@ -1,4 +1,5 @@
 "use client";
+import { Logo } from "./Logo";
 import { remaining } from "./inventory";
 import Link from "next/link";
 import type { Product } from "@prisma/client";
@@ -15,11 +16,11 @@ import { MessageCircle, Download } from "lucide-react";
 export default function Checkout({
   products,
   name,
-  brand,
+  logo,
 }: {
   products: Product[];
   name: string;
-  brand: string | null;
+  logo: string | null;
 }) {
   const { items, clear } = useBag();
   const [review, set] = useState<Contact>(),
@@ -160,15 +161,9 @@ export default function Checkout({
       {review ? (
         <>
           <div className="receipt" ref={receipt}>
-            {brand && (
-              <div
-                style={{
-                  background: "center/contain no-repeat url(" + brand + ")",
-                  height: 70,
-                }}
-              />
-            )}
-            <h2>{name}</h2>
+            <div className="receiptLogo">
+              <Logo src={logo} />
+            </div>
             <b>Pedido {orderId.slice(0, 8).toUpperCase()}</b>
             {summary.map((s) => (
               <p key={s}>{s}</p>

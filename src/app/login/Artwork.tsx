@@ -6,19 +6,16 @@ import { Logo, sprite } from "../../Logo";
 import shop from "../../shop.module.scss";
 import css from "./Artwork.module.scss";
 const options = {
-  brand: ["Logo principal", "Imagem do pedido", "600 × 600"],
-  logo: ["Logo horizontal", "Cabeçalho e login", "1200 × 240"],
+  logo: ["Logo", "Cabeçalho, login e pedidos", "1200 × 180"],
   favicon: ["Favicon", "Aba do navegador", "128 × 128"],
-  footer: ["Logo do rodapé", "Final da loja", "900 × 400"],
+  footer: ["Logo do rodapé", "Final da loja", "912 × 400"],
 };
 export default function Artwork({
   field,
   src,
-  name,
 }: {
   field: keyof typeof options;
   src: string | null;
-  name: string;
 }) {
   const [title, where, size] = options[field];
   const [preview, set] = useState("");
@@ -50,8 +47,6 @@ export default function Artwork({
             <span style={sprite(33, 10, 180, 73)} />
             <span style={sprite(214, 10, 310, 73)} />
           </span>
-        ) : field === "brand" ? (
-          <strong>{name}</strong>
         ) : (
           <Logo src={null} />
         )}

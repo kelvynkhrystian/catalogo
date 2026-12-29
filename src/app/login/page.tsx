@@ -236,16 +236,13 @@ export default async function Admin({
                 Use PNG, JPG ou WebP de até 2 MB. Prefira logos com fundo
                 transparente. Tamanhos recomendados abaixo.
               </p>
-              {(["brand", "logo", "favicon", "footer"] as const).map(
-                (field) => (
-                  <Artwork
-                    key={field + (s[field] ?? "")}
-                    field={field}
-                    src={s[field]}
-                    name={s.storeName}
-                  />
-                ),
-              )}
+              {(["logo", "favicon", "footer"] as const).map((field) => (
+                <Artwork
+                  key={field + (s[field] ?? "")}
+                  field={field}
+                  src={s[field]}
+                />
+              ))}
             </section>
             <button>Salvar configurações</button>
           </form>

@@ -242,7 +242,7 @@ export async function settings(f: FormData) {
   try {
     const data = {
       ...v.data,
-      brand: await upload(f, "brand"),
+
       logo: await upload(f, "logo"),
       favicon: await upload(f, "favicon"),
       footer: await upload(f, "footer"),
@@ -430,7 +430,7 @@ const labels: Record<string, string> = {
   primaryColor: "Cor principal",
   background: "Fundo",
   brand: "Logo principal",
-  logo: "Logo horizontal",
+  logo: "Logo",
   favicon: "Favicon",
   footer: "Rodapé",
 };

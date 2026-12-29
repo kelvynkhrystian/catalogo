@@ -642,7 +642,7 @@ export default function Shop({
           <Checkout
             products={items}
             name={settings.storeName}
-            brand={settings.brand}
+            logo={settings.logo}
           />
         ) : (
           <Listing categories={categories} items={items} route={route} />

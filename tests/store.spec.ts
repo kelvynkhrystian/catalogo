@@ -181,7 +181,7 @@ test("painel privado e aparência", async ({ page }) => {
   await page.getByRole("button", { name: "Configurações" }).click();
   await page.getByRole("link", { name: "Geral", exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator("input[type=file]")).toHaveCount(4);
+  await expect(page.locator("input[type=file]")).toHaveCount(3);
   await expect(page.locator("input[type=color]")).toHaveCount(0);
   if (process.env.E2E_WRITE === "1") {
     await page.getByText("Salvar configurações").click();
@@ -448,6 +448,10 @@ test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
   await page.getByText("Registrar nova venda").click();
   await page.getByRole("searchbox").fill(product.slug);
   await page
+    .getByRole("button", { name: new RegExp(product.model, "i") })
+    .click();
+  await expect(page.locator("select[name=size]")).toHaveCount(0);
+  await page
     .getByRole("button", { name: new RegExp(product.slug, "i") })
     .click();
   await expect(page.getByLabel("Quantidade")).toHaveAttribute("max", "1");
@@ -455,6 +459,15 @@ test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
   await page.getByText("Adicionar item").click();
   await page.getByLabel("Nome", { exact: true }).fill("Cliente Simulado");
   await page.getByLabel("Celular com DDD").fill("95000000000");
+  const mode = page.getByLabel("Recebimento");
+  const address = page.getByLabel("Endereço de entrega");
+  await expect(address).toHaveCount(0);
+  await mode.selectOption("Entrega");
+  await expect(address).toHaveAttribute("required", "");
+  await mode.selectOption("Retirada");
+  await expect(address).toHaveCount(0);
+  await mode.selectOption("Entrega");
+  await address.fill("Rua de Teste, 42, Boa Vista");
   await page.getByText("Concluir venda e dar baixa").click();
   await expect(
     page.getByText("Cliente Simulado", { exact: true }),
@@ -463,6 +476,7 @@ test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
     where: { name: "Cliente Simulado" },
     orderBy: { createdAt: "desc" },
   });
+  expect(order.address).toBe("Rua de Teste, 42, Boa Vista");
   const stock = async () =>
     (await db.product.findUniqueOrThrow({ where: { slug: product.slug } }))
       .stock;
