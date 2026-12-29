@@ -14,7 +14,8 @@ import { type Contact, contact, money } from "./shop";
 import { order } from "./order";
 import { toast } from "sonner";
 import BagItem from "./BagItem";
-import { MessageCircle, Download } from "lucide-react";
+import WhatsAppIcon from "./WhatsAppIcon";
+import { Download } from "lucide-react";
 import Image from "next/image";
 import { photos } from "./productPhoto";
 import css from "./Receipt.module.scss";
@@ -248,15 +249,13 @@ export default function Checkout({
           ) : (
             <>
               <button
-                className="cta whatsapp"
+                className={"cta " + css.register}
                 aria-busy={busy}
                 disabled={busy || invalid}
                 onClick={submit}
               >
-                <MessageCircle />
-                {busy
-                  ? "Registrando…"
-                  : "Registrar pedido e enviar pelo WhatsApp"}
+                <WhatsAppIcon />
+                {busy ? "Registrando…" : "Registrar pedido"}
               </button>
               <small>
                 O resumo inclui um link com fotos, válido por 7 dias.
