@@ -94,8 +94,19 @@ export default function Banners({
           <h2>
             {b ? "Editar" : "Novo"} banner ·{" "}
             {slots[edit.slot as keyof typeof slots]}
+            <label className={css.toggle}>
+              Ativo
+              <input
+                type="checkbox"
+                role="switch"
+                name="enabled"
+                form="banner-editor"
+                defaultChecked={b?.enabled ?? true}
+              />
+            </label>
           </h2>
           <form
+            id="banner-editor"
             onSubmit={(e) => {
               e.preventDefault();
               const form = new FormData(e.currentTarget);
@@ -184,7 +195,7 @@ export default function Banners({
                 placeholder="5"
               />
             </label>
-            <small>Agendamento opcional · horário de Boa Vista</small>
+            <small>Agendamento opcional · UTC−4</small>
             <label>
               Início
               <input
@@ -201,14 +212,7 @@ export default function Banners({
                 defaultValue={date(b?.ends)}
               />
             </label>
-            <label>
-              <input
-                type="checkbox"
-                name="enabled"
-                defaultChecked={b?.enabled ?? true}
-              />{" "}
-              Ativo
-            </label>
+
             <button disabled={busy} aria-busy={busy}>
               Salvar banner
             </button>

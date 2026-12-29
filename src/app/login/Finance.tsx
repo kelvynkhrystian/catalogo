@@ -9,7 +9,7 @@ export default async function Finance() {
   const gte = new Date(
     Math.min(range("ano", now).start, range("semana", now).start),
   );
-  const [orders, expenses] = await Promise.all([
+  const [orders, expenses, states] = await Promise.all([
     db.purchase.findMany({
       where: { simulated: false, status: "Concluído", completedAt: { gte } },
       select: { completedAt: true, id: true, total: true },
@@ -17,6 +17,14 @@ export default async function Finance() {
     db.expense.findMany({
       where: { createdAt: { gte } },
       select: { createdAt: true, description: true, amount: true },
+    }),
+    db.purchase.findMany({
+      where: {
+        simulated: false,
+        status: { in: ["Confirmado", "Cancelado"] },
+        createdAt: { gte },
+      },
+      select: { createdAt: true, status: true, total: true },
     }),
   ]);
   const entries = [
@@ -33,7 +41,15 @@ export default async function Finance() {
   ];
   return (
     <div className={css.config}>
-      <Report entries={entries} now={now} />
+      <Report
+        states={states.map((s) => ({
+          date: +s.createdAt,
+          status: s.status,
+          total: s.total,
+        }))}
+        entries={entries}
+        now={now}
+      />
       <section>
         <h2>Registrar despesa</h2>
         <form action={expense}>

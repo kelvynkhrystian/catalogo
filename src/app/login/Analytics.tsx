@@ -75,7 +75,7 @@ export default async function Analytics({ selected }: { selected?: string }) {
       <div className={css.report}>
         <small>
           {date(start)}
-          {period !== "hoje" && " até " + date(now)} · Boa Vista
+          {period !== "hoje" && " até " + date(now)}
         </small>
         <dl>
           <div>

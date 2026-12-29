@@ -57,7 +57,7 @@ export default function StockReport({
       <small className={finance.date}>
         <CalendarDays size={16} />
         {date(start)}
-        {period !== "hoje" && " até " + date(now)} · Boa Vista
+        {period !== "hoje" && " até " + date(now)}
       </small>
       {example && (
         <button className={css.preview} onClick={() => toggle(!preview)}>

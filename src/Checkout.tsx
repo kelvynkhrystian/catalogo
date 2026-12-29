@@ -15,6 +15,31 @@ import { order } from "./order";
 import { toast } from "sonner";
 import BagItem from "./BagItem";
 import { MessageCircle, Download } from "lucide-react";
+import Image from "next/image";
+import { photos } from "./productPhoto";
+import css from "./Receipt.module.scss";
+const message = "Olá, verifique meu pedido!";
+async function renderReceipt(node: HTMLDivElement) {
+  const [{ toBlob }] = await Promise.all([
+    import("html-to-image"),
+    document.fonts.ready,
+    ...Array.from(node.querySelectorAll("img"), (img) => img.decode()),
+  ]);
+  const blob = await toBlob(node, {
+    pixelRatio: Math.min(2.5, 10000 / node.offsetHeight),
+    backgroundColor: "#fff",
+    skipFonts: true,
+  });
+  if (!blob) throw Error();
+  return new File([blob], "pedido-ari.png", { type: "image/png" });
+}
+function saveImage(file: File) {
+  const a = document.createElement("a");
+  a.download = file.name;
+  a.href = URL.createObjectURL(file);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
 export default function Checkout({
   products,
   name,
@@ -44,19 +69,21 @@ export default function Checkout({
   const list = link ? snapshot : items;
   const mode = useWatch({ control, name: "mode" });
   const [image, setImage] = useState<File>();
+  const [failed, fail] = useState(false);
+  const [sharing, setSharing] = useBusy();
+  const canShare =
+    !!image && !!navigator.canShare?.({ files: [image], text: message });
   useEffect(() => {
     if (!link || !receipt.current) return;
     const node = receipt.current;
     let live = true;
-    import("html-to-image")
-      .then(({ toBlob }) =>
-        toBlob(node, { pixelRatio: 2, backgroundColor: "#fff" }),
-      )
-      .then((blob) => {
-        if (live && blob)
-          setImage(new File([blob], "pedido-ari.png", { type: "image/png" }));
+    renderReceipt(node)
+      .then((file) => {
+        if (live) setImage(file);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) fail(true);
+      });
     return () => {
       live = false;
     };
@@ -86,20 +113,6 @@ export default function Checkout({
         ),
   );
   const total = money(list.reduce((n, i) => n + i.price * i.qty, 0));
-  const summary = lines.map(
-    (i) =>
-      i.qty +
-      " × " +
-      i.p?.model +
-      " (" +
-      i.slug.toUpperCase() +
-      ")" +
-      (i.p?.color ? " • Cor: " + i.p.color : "") +
-      " • Tamanho: " +
-      i.size +
-      " • " +
-      money(i.price * i.qty),
-  );
   async function submit() {
     if (!review || busy) return;
     wait(true);
@@ -109,20 +122,6 @@ export default function Checkout({
         visitId(),
       );
       if (!result.whatsapp) return toast.error(result.error);
-      const message = [
-        "Olá, " +
-          name +
-          "! Quero confirmar meu pedido *" +
-          orderId.slice(0, 8).toUpperCase() +
-          "*.",
-        "",
-        ...summary,
-        "",
-        "*Subtotal: " + total + "*",
-        review.mode + (review.mode === "Entrega" ? " • " + review.address : ""),
-        review.name,
-        "Podemos combinar disponibilidade e pagamento?",
-      ].join("\n");
       save(items);
       done(
         "https://wa.me/" +
@@ -143,14 +142,10 @@ export default function Checkout({
     if (downloading) return;
     setDownloading(true);
     try {
-      const { toPng } = await import("html-to-image");
-      const a = document.createElement("a");
-      a.href = await toPng(receipt.current!, {
-        pixelRatio: 2,
-        backgroundColor: "#ffffff",
-      });
-      a.download = "pedido-ari.png";
-      a.click();
+      const file = image ?? (await renderReceipt(receipt.current!));
+      setImage(file);
+      fail(false);
+      saveImage(file);
     } catch {
       toast.error(
         "Não foi possível baixar a imagem. Use a impressão do navegador.",
@@ -170,52 +165,126 @@ export default function Checkout({
       </h1>
       {review ? (
         <>
-          <div className="receipt" ref={receipt}>
+          <div className={"receipt " + css.receipt} ref={receipt}>
             <div className="receiptLogo">
               <Logo src={logo} />
             </div>
-            <b>Pedido {orderId.slice(0, 8).toUpperCase()}</b>
-            {summary.map((s) => (
-              <p key={s}>{s}</p>
+            <div className={css.title}>
+              <strong>Pedido #{orderId.slice(0, 8).toUpperCase()}</strong>
+              <span>{review.mode}</span>
+            </div>
+            <div className={css.heading}>Itens do pedido</div>
+            {lines.map(({ slug, size, p, price, qty }) => (
+              <div key={slug + ":" + size} className={css.item}>
+                {p && (
+                  <Image
+                    src={p.image || "/pares/" + photos[p.photo]}
+                    width={64}
+                    height={78}
+                    loading="eager"
+                    unoptimized
+                    alt={p.model}
+                  />
+                )}
+                <div>
+                  <strong>{p?.model}</strong>
+                  <small>Cód. {slug.toUpperCase()}</small>
+                  <small>
+                    {p?.color && "Cor · " + p.color + "  •  "}Tam. {size}
+                  </small>
+                  <div className={css.row}>
+                    <span>
+                      {qty} × {money(price)}
+                    </span>
+                    <b>{money(qty * price)}</b>
+                  </div>
+                </div>
+              </div>
             ))}
-            <h3>Subtotal {total}</h3>
-            <p>
-              {review.name} • {review.phone}
-            </p>
-            {review.mode} {review.mode === "Entrega" && review.address}
+            <div className={css.customer}>
+              <div className={css.heading}>Dados do cliente</div>
+              <strong>{review.name}</strong>
+              <span>
+                {review.phone.replace(
+                  /^(\d{2})(\d{4,5})(\d{4})$/,
+                  "($1) $2-$3",
+                )}
+              </span>
+              {review.mode === "Entrega" && review.address && (
+                <span>Endereço · {review.address}</span>
+              )}
+            </div>
+            <div className={css.total}>
+              <span>Valor total</span>
+              <strong>{total}</strong>
+            </div>
           </div>
           <p>Disponibilidade, frete e pagamento a combinar com a loja.</p>
           {link ? (
             <>
-              <a
-                className="cta whatsapp"
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <MessageCircle /> Enviar pelo WhatsApp
-              </a>
-              {image && navigator.canShare?.({ files: [image] }) ? (
-                <button
-                  onClick={() =>
-                    navigator
-                      .share({
-                        files: [image],
-                        title: "Pedido " + orderId.slice(0, 8),
-                      })
-                      .catch(() => {})
-                  }
-                >
-                  Compartilhar imagem do pedido
+              {!image && !failed ? (
+                <button className="cta whatsapp" aria-busy="true" disabled>
+                  Preparando imagem…
                 </button>
-              ) : null}
-              <p>
-                Envie a imagem na conversa com a loja. O botão do WhatsApp abre
-                a mensagem preenchida.
-              </p>
+              ) : (
+                <>
+                  {canShare && image && (
+                    <button
+                      className="cta whatsapp"
+                      aria-busy={sharing}
+                      disabled={sharing}
+                      onClick={async () => {
+                        setSharing(true);
+                        try {
+                          await navigator.share({
+                            text: message,
+                            files: [image],
+                          });
+                        } catch (err) {
+                          if (!(
+                            err instanceof Error && err.name === "AbortError"
+                          ))
+                            toast.error(
+                              "Baixe a imagem e anexe na conversa da loja.",
+                            );
+                        } finally {
+                          setSharing(false);
+                        }
+                      }}
+                    >
+                      <MessageCircle /> Enviar pelo WhatsApp
+                    </button>
+                  )}
+                  <a
+                    className={canShare ? css.direct : "cta whatsapp"}
+                    href={link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      if (!canShare && image) saveImage(image);
+                    }}
+                  >
+                    <MessageCircle />
+                    {canShare || failed
+                      ? "Abrir conversa da loja"
+                      : "Enviar pelo WhatsApp"}
+                  </a>
+                  <small>
+                    {canShare
+                      ? "Escolha o WhatsApp e o contato de " +
+                        name +
+                        " (" +
+                        link.split("/")[3].split("?")[0] +
+                        "). O atalho da conversa envia somente o texto."
+                      : failed
+                        ? "Não foi possível gerar a imagem. Tente baixar novamente."
+                        : "A imagem será baixada. Anexe o arquivo na conversa da loja que será aberta."}
+                  </small>
+                </>
+              )}
               <button
                 aria-busy={downloading}
-                disabled={downloading}
+                disabled={downloading || (!failed && !image)}
                 onClick={download}
               >
                 <Download /> Baixar imagem do pedido

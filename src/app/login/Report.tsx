@@ -18,9 +18,11 @@ const short = (v: number) =>
     maximumFractionDigits: 1,
   }).format(v / 100);
 export default function Report({
+  states,
   entries,
   now,
 }: {
+  states: { date: number; status: string; total: number }[];
   entries: Entry[];
   now: number;
 }) {
@@ -69,7 +71,7 @@ export default function Report({
       <div className={css.date}>
         <CalendarDays size={16} />
         {date(start)}
-        {period !== "hoje" && " até " + date(now)} · Boa Vista
+        {period !== "hoje" && " até " + date(now)}
       </div>
       <div className={css.summary}>
         <div>
@@ -94,6 +96,29 @@ export default function Report({
           <strong>{money(income - out)}</strong>
         </div>
       </div>
+      <section>
+        <h2>Situação dos pedidos</h2>
+        {["Confirmado", "Cancelado"].map((status) => {
+          const group = states.filter(
+            (s) => s.status === status && s.date >= start && s.date <= now,
+          );
+          return (
+            <div className={css.state} key={status}>
+              <span>
+                {status === "Confirmado" ? "Confirmados" : "Cancelados"} (
+                {group.length})
+              </span>
+              <strong>
+                {money(group.reduce((sum, o) => sum + o.total, 0))}
+              </strong>
+            </div>
+          );
+        })}
+        <small>
+          Pedidos criados no período. Recebidos ficam em espera. Só as vendas
+          concluídas entram no saldo, pela data de conclusão.
+        </small>
+      </section>
       {!recent.length && (
         <div className={css.empty}>
           {demo

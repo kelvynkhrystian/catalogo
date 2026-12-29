@@ -60,6 +60,7 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
     "Habilite somente em banco de desenvolvimento",
   );
   const name = "Teste " + Date.now();
+  await page.setViewportSize({ width: 390, height: 844 });
   try {
     await page.goto("/");
     await page.getByRole("button", { name: "Comprar" }).first().click();
@@ -76,9 +77,18 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
     await expect(page.locator(".receipt")).toContainText("79,80");
     await page.getByText("Registrar pedido").click();
     const store = await db.store.findUniqueOrThrow({ where: { id: 1 } });
-    await expect(page.getByText("Enviar pelo WhatsApp")).toHaveAttribute(
+    await expect(page.locator(".receipt img")).toHaveCount(1);
+    await expect(page.locator(".receipt")).toContainText("Retirada");
+    await expect(
+      page.getByRole("link", {
+        name: /Enviar pelo WhatsApp|Abrir conversa da loja/,
+      }),
+    ).toHaveAttribute(
       "href",
-      new RegExp("^https://wa.me/" + store.whatsapp),
+      "https://wa.me/" +
+        store.whatsapp +
+        "?text=" +
+        encodeURIComponent("Olá, verifique meu pedido!"),
     );
     expect(await db.purchase.count({ where: { name, total: 7980 } })).toBe(1);
     expect(
@@ -92,6 +102,7 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
     ).toBeGreaterThan(0);
     const download = page.waitForEvent("download");
     await page.getByText("Baixar imagem").click();
+    await (await download).saveAs(test.info().outputPath("pedido.png"));
     expect((await download).suggestedFilename()).toBe("pedido-ari.png");
   } finally {
     await db.purchase.deleteMany({ where: { name } });
@@ -799,4 +810,46 @@ test("Vitrine gerencia banners e links", async ({ page }) => {
     await page.goto("/login?tab=" + tab);
     await expect(page.locator("main form")).toBeVisible();
   }
+});
+
+test("compartilha entrega com foto e saudação curta", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => true });
+    Object.defineProperty(navigator, "share", {
+      value: async ({ files, text }: ShareData) => {
+        document.body.dataset.caption = text;
+        document.body.dataset.file = files?.[0]?.type;
+      },
+    });
+  });
+  const name = "Cliente de teste";
+  await page.goto("/");
+  await page.getByRole("button", { name: "Comprar" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("39/40").click();
+  await dialog.getByText("Comprar", { exact: true }).click();
+  await dialog.getByText("Continuar comprando").click();
+  await page.getByLabel("Sacola com 1 item").click();
+  await page.getByLabel("Nome").fill(name);
+  await page.getByLabel("WhatsApp com DDD").fill("11999999999");
+  await page.getByLabel("Como deseja receber?").selectOption("Entrega");
+  await page.getByLabel("Endereço").fill("Rua de Teste, 123");
+  await page.getByText("Revisar pedido").click();
+  await expect(page.locator(".receipt")).toContainText("Rua de Teste, 123");
+  await page.getByText("Registrar pedido").click();
+  await page.getByText("Enviar pelo WhatsApp").click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-caption",
+    "Olá, verifique meu pedido!",
+  );
+  await expect(page.locator("body")).toHaveAttribute("data-file", "image/png");
+  const purchase = await db.purchase.findFirstOrThrow({
+    where: { name },
+    orderBy: { createdAt: "desc" },
+  });
+  expect(purchase.status).toBe("Recebido");
+  expect(purchase.completedAt).toBeNull();
+  await db.purchase.delete({ where: { id: purchase.id } });
 });

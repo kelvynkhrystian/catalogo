@@ -101,7 +101,7 @@ export default async function Schedule() {
                   ? "Falha. Nova tentativa em "
                   : "Próxima cópia em ") +
                 date(config.nextRun) +
-                " (Boa Vista)."
+                "."
               : "Agenda pausada."}
           </p>
           <Submit>Salvar agendamento</Submit>

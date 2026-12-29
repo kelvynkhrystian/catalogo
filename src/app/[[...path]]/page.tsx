@@ -14,7 +14,7 @@ const orderedPairs = unstable_cache(
       const batch = await db.purchase.findMany({
         where: {
           simulated: false,
-          status: { not: "Cancelado" },
+          status: { in: ["Confirmado","Concluído"] },
           id: { gt: cursor },
         },
         select: { id: true, rows: true },
