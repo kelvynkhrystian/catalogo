@@ -1,0 +1,5 @@
+ALTER TABLE `Store`
+ ADD COLUMN `storeName` VARCHAR(191) NOT NULL DEFAULT 'Ari das Havaianas',
+ ADD COLUMN `about` VARCHAR(191) NOT NULL DEFAULT 'Fornecedora autorizada Havaianas.',
+ ADD COLUMN `cnpj` VARCHAR(191) NOT NULL DEFAULT '',
+ ADD COLUMN `instagram` VARCHAR(191) NOT NULL DEFAULT '';

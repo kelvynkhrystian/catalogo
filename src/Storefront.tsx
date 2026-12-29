@@ -596,17 +596,82 @@ export default function Shop({
         )}
       </main>
       <footer>
-        <div>
+        <div className={styles.foot}>
           <Link href="/">
-            <Logo src={settings.footer || settings.logo} />
+            {settings.footer ? (
+              <Logo src={settings.footer} />
+            ) : (
+              <span
+                className={styles.oval}
+                role="img"
+                aria-label="Ari das Havaianas"
+              >
+                <span style={sprite(33, 10, 180, 73)} />
+                <span style={sprite(214, 10, 310, 73)} />
+              </span>
+            )}
           </Link>
+          <strong>{settings.storeName}</strong>
+          <p>{settings.about}</p>
+          {settings.cnpj && (
+            <small>
+              CNPJ{" "}
+              {settings.cnpj.replace(
+                /^(.{2})(.{3})(.{3})(.{4})(.{2})$/,
+                "$1.$2.$3/$4-$5",
+              )}
+            </small>
+          )}
           <Link href="/produtos">Produtos</Link>
           <Link href="/categorias">Categorias</Link>
 
           <Link href="/sacola">Sacola</Link>
-          <a href={"https://wa.me/" + settings.whatsapp}>WhatsApp</a>
+          <div className={styles.social}>
+            <a
+              aria-label={
+                settings.instagram ? "Instagram" : "Instagram indisponível"
+              }
+              aria-disabled={!settings.instagram}
+              href={
+                settings.instagram
+                  ? "https://www.instagram.com/" + settings.instagram + "/"
+                  : undefined
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4.3" />
+                <circle cx="17.5" cy="6.6" r=".5" />
+              </svg>
+            </a>
+            <a
+              aria-label="WhatsApp"
+              href={"https://wa.me/" + settings.whatsapp}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path d="M3 21l1.4-5A9.4 9.4 0 1 1 8 19.7Z" />
+                <path
+                  fill="currentColor"
+                  stroke="none"
+                  d="M8 7q1-1 1.7 0l1 2q.3.5-.8 1.7 1 2.4 3.8 3.5l1.2-1.4 2.8 1.4q.3 3-3 2.9C10 16 4.8 10 8 7"
+                />
+              </svg>
+            </a>
+          </div>
         </div>
-        <Credits />
+        <Credits name={settings.storeName} />
       </footer>
     </div>
   );

@@ -9,6 +9,10 @@ datasource db {
 }
 
 model Store {
+  storeName String @default("Ari das Havaianas")
+  about String @default("Fornecedor oficial do Estado de Roraima")
+  cnpj String @default("")
+  instagram String @default("")
   id           Int     @id @default(1)
   whatsapp     String
   primaryColor String  @default("#E60000")

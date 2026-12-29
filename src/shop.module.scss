@@ -521,7 +521,7 @@
     gap: 16px;
   }
   footer :global(.logo) {
-    width: 200px;
+    width: min(300px, 76vw);
   }
   footer a {
     font-weight: 850;
@@ -790,4 +790,69 @@
   width: 49%;
   left: 40%;
   top: -49%;
+}
+.shop footer .foot {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  strong {
+    font-size: 19px;
+    margin-top: 8px;
+  }
+  p {
+    max-width: 45ch;
+    font-size: 14px;
+  }
+  small {
+    margin-bottom: 8px;
+  }
+  > a {
+    padding: 6px 12px;
+  }
+}
+.social {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+  a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid #ffffff90;
+    background: #ffffff14;
+  }
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+  [aria-disabled="true"] {
+    opacity: 0.64;
+  }
+}
+
+.oval {
+  background: var(--red);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: min(300px, 76vw);
+  aspect-ratio: 2.28;
+  border: clamp(4px, 1.2vw, 6px) solid white;
+  border-radius: 50%;
+  transform: rotate(-5deg);
+  margin: 12px 0;
+  span {
+    display: block;
+    filter: grayscale(1) contrast(2);
+    mix-blend-mode: screen;
+    width: 42%;
+  }
+  span + span {
+    width: 72%;
+    margin-top: -2%;
+  }
 }

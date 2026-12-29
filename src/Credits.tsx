@@ -1,9 +1,8 @@
 import styles from "./Credits.module.scss";
-export default function Credits() {
+export default function Credits({ name }: { name: string }) {
   return (
     <small className={styles.credits}>
-      © {new Date().getFullYear()} Ari das Havaianas. Todos os direitos
-      reservados.
+      © {new Date().getFullYear()} {name}. Todos os direitos reservados.
       <br />
       Catálogo — Desenvolvido por{" "}
       <a

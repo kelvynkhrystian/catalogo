@@ -224,6 +224,18 @@ export async function settings(f: FormData) {
         .transform((v) => v.replace(/\D/g, ""))
         .transform((v) => (v.length <= 11 ? "55" + v : v))
         .pipe(z.string().regex(/^55[1-9]\d{9,10}$/)),
+      storeName: z.string().trim().min(1).max(100),
+      about: z.string().trim().max(191),
+      instagram: z
+        .string()
+        .trim()
+        .transform((v) => v.replace(/^@/, ""))
+        .pipe(z.string().regex(/^[A-Za-z0-9_.]{0,30}$/)),
+      cnpj: z
+        .string()
+        .trim()
+        .transform((v) => v.replace(/[.\s/\-]/g, "").toUpperCase())
+        .pipe(z.string().regex(/^(?:[A-Z0-9]{12}[0-9]{2})?$/)),
       primaryColor: hex,
       background: hex,
     })
@@ -353,6 +365,10 @@ const labels: Record<string, string> = {
   featured: "Mais vendidos",
   image: "Foto",
   description: "Descrição",
+  storeName: "Nome da loja",
+  about: "Descrição da loja",
+  instagram: "Instagram",
+  cnpj: "CNPJ",
   whatsapp: "WhatsApp",
   primaryColor: "Cor principal",
   background: "Fundo",

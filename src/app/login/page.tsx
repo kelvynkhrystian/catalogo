@@ -239,6 +239,40 @@ export default async function Admin({
                 Dados da loja
               </h2>
               <label>
+                Nome da loja
+                <input
+                  name="storeName"
+                  required
+                  maxLength={100}
+                  defaultValue={s.storeName}
+                />
+              </label>
+              <label>
+                Descrição da loja
+                <textarea
+                  name="about"
+                  maxLength={191}
+                  rows={3}
+                  defaultValue={s.about}
+                />
+              </label>
+              <label>
+                CNPJ
+                <input
+                  name="cnpj"
+                  placeholder="00.000.000/0000-00"
+                  defaultValue={s.cnpj}
+                />
+              </label>
+              <label>
+                Instagram
+                <input
+                  name="instagram"
+                  placeholder="@perfil (opcional)"
+                  defaultValue={s.instagram}
+                />
+              </label>
+              <label>
                 WhatsApp da loja com DDD
                 <input name="whatsapp" required defaultValue={s.whatsapp} />
               </label>
@@ -406,7 +440,7 @@ export default async function Admin({
         )}
       </main>
       <footer>
-        <Credits />
+        <Credits name={s.storeName} />
       </footer>
     </div>
   );
