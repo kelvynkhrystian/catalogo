@@ -1,3 +1,5 @@
+import PageFlow from "../PageFlow";
+import { Suspense } from "react";
 import "@fontsource-variable/nunito";
 import "./base.scss";
 import { store } from "../db";
@@ -26,6 +28,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
     >
       <body>
         {children}
+        <Suspense fallback={null}>
+          <PageFlow />
+        </Suspense>
         <Toaster richColors position="bottom-center" />
       </body>
     </html>

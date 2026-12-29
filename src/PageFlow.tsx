@@ -1,0 +1,156 @@
+"use client";
+import { Component } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { gsap } from "gsap";
+
+type Props = { path: string };
+type Snapshot = { layer: HTMLElement; main: HTMLElement; back: boolean };
+const index = () =>
+  (window as Window & { navigation?: { currentEntry?: { index: number } } })
+    .navigation?.currentEntry?.index;
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const current = () =>
+  Array.from(document.querySelectorAll<HTMLElement>("main")).find(
+    (el) => el.offsetWidth,
+  );
+const targets =
+  ".grid article,.hero,.benefits>div,.cats>a,.filters>*,.heading,.detail>*,.panel>*,.promo,main>h1,main>button,main>section,main>form,main>div>article,main>div>section";
+function parts(main: HTMLElement) {
+  return Array.from(main.querySelectorAll<HTMLElement>(targets))
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        r.width &&
+        r.bottom > 0 &&
+        r.top < innerHeight &&
+        r.left < innerWidth &&
+        r.right > 0
+      );
+    })
+    .slice(0, 32);
+}
+
+class Flow extends Component<Props> {
+  position?: number;
+  cleanup?: () => void;
+  componentDidMount() {
+    this.position = index();
+  }
+  getSnapshotBeforeUpdate(prev: Props): Snapshot | null {
+    if (prev.path === this.props.path || reduced()) return null;
+    this.cleanup?.();
+    const source = current();
+    if (!source?.parentElement || source.querySelector("input[type=password]"))
+      return null;
+    const next = index();
+    const back =
+      next !== undefined && this.position !== undefined
+        ? next < this.position
+        : this.props.path === "/";
+    const rect = source.getBoundingClientRect();
+    const layer = document.createElement("div");
+    layer.inert = true;
+    layer.dataset.flow = "outgoing";
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.cssText =
+      "position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:3";
+    const shell = source.parentElement.cloneNode(false) as HTMLElement;
+    shell.style.cssText =
+      "background:transparent;display:block;padding:0;min-height:0";
+    const main = source.cloneNode(true) as HTMLElement;
+    main.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+    main.querySelectorAll("input,textarea").forEach((el) => {
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
+        el.value = "";
+    });
+    Object.assign(main.style, {
+      position: "absolute",
+      top: rect.top + "px",
+      left: rect.left + "px",
+      width: rect.width + "px",
+      margin: "0",
+    });
+    shell.append(main);
+    layer.append(shell);
+    return { layer, main, back };
+  }
+  componentDidUpdate(prev: Props, _state: unknown, snapshot: Snapshot | null) {
+    this.position = index();
+    const incoming = current();
+    if (!snapshot || !incoming || reduced()) return;
+    const { layer, main, back } = snapshot;
+    document.body.append(layer);
+    const sign = back ? -1 : 1;
+    const distance = innerWidth * sign;
+    const leaving = parts(main),
+      arriving = parts(incoming);
+    const clip = document.documentElement.style.overflowX;
+    document.documentElement.style.overflowX = "clip";
+    const timeline = gsap.timeline();
+    const cleanup = () => {
+      timeline.revert();
+      layer.remove();
+      document.documentElement.style.overflowX = clip;
+      this.cleanup = undefined;
+    };
+    this.cleanup = cleanup;
+    timeline.to(
+      main,
+      { x: -distance, duration: 0.46, ease: "power2.inOut" },
+      0,
+    );
+    if (leaving.length)
+      timeline.to(
+        leaving,
+        {
+          x: -distance * 0.12,
+          duration: 0.32,
+          stagger: { amount: 0.1, from: back ? "end" : "start" },
+          ease: "power2.in",
+        },
+        0,
+      );
+    timeline.from(
+      incoming,
+      { x: distance, duration: 0.54, ease: "power3.out" },
+      0.19,
+    );
+    if (arriving.length)
+      timeline.from(
+        arriving,
+        {
+          x: distance * 0.17,
+          duration: 0.46,
+          stagger: { amount: 0.12, from: back ? "end" : "start" },
+          ease: "power2.out",
+        },
+        0.2,
+      );
+    timeline.eventCallback("onComplete", cleanup);
+  }
+  componentWillUnmount() {
+    this.cleanup?.();
+  }
+  render() {
+    return null;
+  }
+}
+export default function PageFlow() {
+  const path = usePathname();
+  const query = useSearchParams();
+  return (
+    <Flow
+      path={
+        path === "/login"
+          ? path +
+            "?" +
+            (query.get("tab") || "dashboard") +
+            "/" +
+            (query.get("categoria") || "") +
+            "/" +
+            (query.get("page") || "1")
+          : path
+      }
+    />
+  );
+}

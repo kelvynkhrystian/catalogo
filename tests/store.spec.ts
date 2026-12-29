@@ -255,3 +255,18 @@ test("quantidade e edição ficam na sacola", async ({ page }) => {
   await page.getByText("Excluir", { exact: true }).click();
   await expect(page.getByText("Sua sacola está vazia")).toBeVisible();
 });
+
+test("fluxo lateral de ida e volta", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const link = page.locator(".cats a").first();
+  await link.click();
+  const layer = page.locator("[data-flow=outgoing]");
+  await expect(layer).toHaveCount(1, { timeout: 5000 });
+  await expect(layer).toHaveCount(0);
+  await page.getByRole("button", { name: "Voltar", exact: true }).click();
+  await expect(layer).toHaveCount(1, { timeout: 5000 });
+  await expect(layer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("footer").getByLabel("WhatsApp")).toBeVisible();
+});
