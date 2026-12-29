@@ -1,0 +1,33 @@
+import type { Product } from "@prisma/client";
+import type { Line } from "./shop";
+export function grid(p: Pick<Product, "bySize">): Record<string, number> {
+  return p.bySize ? JSON.parse(p.bySize) : {};
+}
+export function validGrid(p: Pick<Product, "bySize" | "sizes" | "stock">) {
+  if (p.bySize === null) return true;
+  try {
+    const sizes = p.sizes.split(","),
+      counts = grid(p);
+    return (
+      Object.keys(counts).length === sizes.length &&
+      sizes.every((s) => Number.isSafeInteger(counts[s]) && counts[s] >= 0) &&
+      sizes.reduce((n, s) => n + counts[s], 0) === p.stock
+    );
+  } catch {
+    return false;
+  }
+}
+export function remaining(p: Product, size: string, items: Line[] = []) {
+  if (!p.sizes.split(",").includes(size)) return 0;
+  const used = items.filter((i) => i.slug === p.slug);
+  const total = used.reduce((n, i) => n + i.qty, 0);
+  const same = used.reduce((n, i) => n + (i.size === size ? i.qty : 0), 0);
+  return Math.max(
+    0,
+    Math.min(
+      20 - same,
+      (p.stock ?? Infinity) - total,
+      p.bySize ? (grid(p)[size] ?? 0) - same : Infinity,
+    ),
+  );
+}

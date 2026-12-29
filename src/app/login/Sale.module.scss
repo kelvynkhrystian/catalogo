@@ -1,0 +1,41 @@
+.results {
+  display: grid;
+  gap: 8px;
+  max-height: 310px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  &.results button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: white;
+    border: 1px solid #dee3eb;
+    color: #10243d;
+    text-align: left;
+    padding: 10px;
+    line-height: 1.2;
+    &:hover,
+    &[aria-pressed="true"] {
+      border-color: var(--red);
+      background: #fff7f7;
+    }
+    img {
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    span {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+    small {
+      display: block;
+      color: #576579;
+      font-weight: 650;
+      margin: 5px 0;
+    }
+    b {
+      color: var(--red);
+      font-size: 17px;
+    }
+  }
+}

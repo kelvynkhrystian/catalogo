@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import type { Product } from "@prisma/client";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -14,14 +15,84 @@ import {
   Box,
   X,
 } from "lucide-react";
+import { grid } from "../../inventory";
 import { photos } from "../../productPhoto";
-import { categories, money } from "../../shop";
+import { money } from "../../shop";
 import { product, deleteProduct } from "./actions";
 import css from "./Products.module.scss";
-function Editor({ p }: { p?: Product }) {
+function Editor({
+  p,
+  categories,
+  base = p,
+}: {
+  p?: Product;
+  categories: Record<string, string>;
+  base?: Product;
+}) {
+  const [preview, setPreview] = useState("");
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+  const [sizes, setSizes] = useState(base?.sizes ?? "");
+  const [counts, setCounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(p ? grid(p) : {}).map(([k, v]) => [k, String(v)]),
+    ),
+  );
+  const list = [
+    ...new Set(
+      sizes
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => /^\d{2}(\/\d{2})?$/.test(s)),
+    ),
+  ];
   return (
-    <form action={product}>
+    <form action={product} className={css.editor}>
+      <label className={css.picture}>
+        {preview || p ? (
+          <Image
+            src={preview || p?.image || "/pares/" + photos[p!.photo]}
+            alt="Foto do produto"
+            width={180}
+            height={150}
+            unoptimized
+          />
+        ) : (
+          <Plus size={36} />
+        )}
+        <b>{preview || p ? "Trocar foto" : "Adicionar foto"}</b>
+        <small>PNG, JPG ou WebP · até 2 MB</small>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          name="image"
+          required={!p}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f && f.size > 2097152) {
+              e.target.value = "";
+              alert("Escolha uma foto de até 2 MB.");
+              setPreview("");
+              return;
+            }
+            setPreview(f ? URL.createObjectURL(f) : "");
+          }}
+        />
+      </label>
       {!p && <input type="hidden" name="new" value="1" />}
+      <label>
+        Cor
+        <input
+          placeholder="Ex. Azul Marinho"
+          required
+          name="color"
+          defaultValue={p?.color}
+        />
+      </label>
       <label>
         Código
         <input
@@ -34,67 +105,93 @@ function Editor({ p }: { p?: Product }) {
       </label>
       <label>
         Modelo
-        <input placeholder="Ex. Havaianas Top" required name="model" defaultValue={p?.model} />
+        <input
+          placeholder="Ex. Havaianas Top"
+          required
+          name="model"
+          defaultValue={base?.model}
+        />
       </label>
-      <label>
-        Cor
-        <input placeholder="Ex. Azul Marinho" required name="color" defaultValue={p?.color} />
+      <input
+        type="hidden"
+        name="previous"
+        value={p?.bySize ?? String(p?.stock)}
+      />
+      <label style={{ gridColumn: "1/-1" }}>
+        Tamanhos disponíveis
+        <input
+          name="sizes"
+          required
+          maxLength={191}
+          placeholder="35/36,37/38"
+          value={sizes}
+          onChange={(e) => setSizes(e.target.value)}
+        />
       </label>
+      <p>
+        Estoque desta cor ·{" "}
+        {list.reduce((n, size) => n + Number(counts[size] || 0), 0)} pares
+        <br />
+        <small>
+          Separe os tamanhos por vírgula. Use zero para esgotado.
+          {p && !p.bySize && p.stock !== null
+            ? " Total anterior: " + p.stock + " pares."
+            : ""}
+        </small>
+      </p>
+      {list.map((size) => (
+        <label key={size}>
+          {size} · pares
+          <input
+            type="number"
+            min="0"
+            max="9999999"
+            name={"pairs-" + size}
+            required
+            placeholder="0"
+            value={counts[size] ?? ""}
+            onChange={(e) => setCounts({ ...counts, [size]: e.target.value })}
+          />
+        </label>
+      ))}
+
       <label>
         Categoria
-        <select name="category" defaultValue={p?.category}>
-          <option value="feminino">Feminino</option>
-          <option value="masculino">Masculino</option>
-          <option value="infantil">Infantil</option>
+        <select name="category" defaultValue={base?.category}>
+          {Object.entries(categories)
+            .filter(([k]) => k !== "promocoes")
+            .map(([k, v]) => (
+              <option value={k} key={k}>
+                {v}
+              </option>
+            ))}
         </select>
       </label>
       <label>
         Preço de venda (R$)
-        <input placeholder="39,90"
+        <input
+          placeholder="39,90"
           required
           name="price"
-          defaultValue={p && (p.price / 100).toFixed(2)}
+          defaultValue={base && (base.price / 100).toFixed(2)}
         />
       </label>
       <label>
         Preço anterior (R$), se em promoção
-        <input placeholder="49,90"
+        <input
+          placeholder="49,90"
           name="original"
           defaultValue={p?.original ? (p.original / 100).toFixed(2) : ""}
         />
       </label>
       <label>
-        Estoque em pares (manual)
-        <input
-          type="number"
-          name="stock"
-          min="0"
-          max="9999999"
-          placeholder="Não informado"
-          defaultValue={p?.stock ?? ""}
-        />
-      </label>
-      <label>
-        Tamanhos disponíveis
-        <input
-          name="sizes"
-          required
-          placeholder="35/36,37/38"
-          defaultValue={p?.sizes}
-        />
-      </label>
-      <label>
-        Foto • até 2 MB
-        <input
-          name="image"
-          required={!p}
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-        />
-      </label>
-      <label>
         Descrição
-        <textarea placeholder="Descreva o modelo e o material" required name="description" defaultValue={p?.description} />
+        <textarea
+          placeholder="Descreva o modelo e o material"
+          required
+          name="description"
+          defaultValue={base?.description}
+        />
       </label>
       <div>
         <p>
@@ -126,7 +223,8 @@ function Delete({ p }: { p: Product }) {
       <input type="hidden" name="slug" value={p.slug} />
       <label>
         Para excluir definitivamente, digite {p.slug}
-        <input placeholder="Digite o código do produto"
+        <input
+          placeholder="Digite o código do produto"
           required
           name="confirmation"
           pattern={p.slug}
@@ -142,12 +240,17 @@ const normalize = (value: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-type Mode =
-  "Novo produto" | "Editar produto" | "Apagar produto" | "Ver produto";
+type Mode = "Apagar produto" | "Ver produto";
 export default function Products({
+  categories,
+  edit,
+  variant,
   items,
   category,
 }: {
+  categories: Record<string, string>;
+  edit?: string;
+  variant?: string;
   items: Product[];
   category: string;
 }) {
@@ -198,12 +301,52 @@ export default function Products({
             ? !p.active
             : p.stock === 0)),
   );
+  const router = useRouter();
   const current = modal?.p;
+  if (edit || variant) {
+    const base = items.find((v) => v.slug === (variant || edit));
+    return (
+      <>
+        <div className={css.heading}>
+          <h2>
+            {variant ? "Nova cor" : base ? "Editar produto" : "Novo produto"}
+          </h2>
+          <Link href="/login?tab=produtos">Voltar</Link>
+        </div>
+        {base && (
+          <nav className={css.colors}>
+            {items
+              .filter((i) => i.model === base.model)
+              .map((i) => (
+                <Link
+                  key={i.slug}
+                  href={"/login?tab=produtos&editar=" + i.slug}
+                  aria-current={i.slug === edit ? "page" : undefined}
+                >
+                  {i.color}
+                </Link>
+              ))}
+            <Link href={"/login?tab=produtos&cor=" + base.slug}>
+              + Nova cor
+            </Link>
+          </nav>
+        )}
+        <section>
+          <Editor
+            key={variant ? "new" + variant : edit}
+            base={base}
+            p={variant ? undefined : base}
+            categories={categories}
+          />
+        </section>
+      </>
+    );
+  }
   return (
     <>
       <div className={css.heading}>
         <h2>Produtos</h2>
-        <button onClick={() => open("Novo produto")}>
+        <button onClick={() => router.push("/login?tab=produtos&editar=_novo")}>
           <Plus size={19} />
           Novo produto
         </button>
@@ -296,6 +439,13 @@ export default function Products({
                     ? "1 par"
                     : p.stock + " pares"}
               </span>
+              {p.bySize && (
+                <small>
+                  {Object.entries(grid(p))
+                    .map(([s, n]) => s + " × " + n)
+                    .join(" · ")}
+                </small>
+              )}
             </div>
             <div data-actions="" className={css.actions}>
               <button
@@ -307,7 +457,11 @@ export default function Products({
               </button>
               {menu === p.slug && (
                 <div>
-                  <button onClick={() => open("Editar produto", p)}>
+                  <button
+                    onClick={() =>
+                      router.push("/login?tab=produtos&editar=" + p.slug)
+                    }
+                  >
                     <Pencil />
                     Editar
                   </button>
@@ -357,9 +511,7 @@ export default function Products({
               </p>
               <p>{current.description}</p>
             </>
-          ) : (
-            <Editor p={current} />
-          ))}
+          ) : null)}
       </dialog>
     </>
   );

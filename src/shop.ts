@@ -1,11 +1,17 @@
+import { remaining } from "./inventory";
 import type { Product } from "@prisma/client";
 import { z } from "zod";
-export const categories = {
-  promocoes: "Promoções",
-  feminino: "Feminino",
-  masculino: "Masculino",
-  infantil: "Infantil",
-};
+export const categoryKey = z
+  .string()
+  .regex(/^(feminino|masculino|infantil|cat-[a-z0-9-]{1,60})$/);
+export function groups(
+  rows: { slug: string; name: string }[],
+): Record<string, string> {
+  return {
+    promocoes: "Promoções",
+    ...Object.fromEntries(rows.map((r) => [r.slug, r.name])),
+  };
+}
 export const money = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const discount = (p: Pick<Product, "price" | "original">) =>
@@ -49,7 +55,11 @@ export function quote(items: Line[], products: Product[]) {
     if (
       keys.has(key) ||
       !p ||
-      !p.sizes.split(",").includes(i.size) ||
+      remaining(
+        p,
+        i.size,
+        items.filter((other) => other !== i),
+      ) < i.qty ||
       p.price !== i.price
     )
       throw Error("Reveja sua sacola");

@@ -1,4 +1,4 @@
-import { KeyRound, Mail, Info as InfoIcon } from "lucide-react";
+import { Headset, Globe, KeyRound, Mail, Info as InfoIcon } from "lucide-react";
 import Link from "next/link";
 import { changeAccess } from "./actions";
 import css from "./admin.module.scss";
@@ -19,7 +19,8 @@ export function Access({ email }: { email?: string }) {
         <form action={changeAccess}>
           <label>
             Novo e-mail
-            <input placeholder="seu@email.com"
+            <input
+              placeholder="seu@email.com"
               type="email"
               name="email"
               defaultValue={email}
@@ -40,7 +41,8 @@ export function Access({ email }: { email?: string }) {
           <Current />
           <label>
             Nova senha
-            <input placeholder="Use de 12 a 128 caracteres"
+            <input
+              placeholder="Use de 12 a 128 caracteres"
               name="password"
               type="password"
               minLength={12}
@@ -51,7 +53,8 @@ export function Access({ email }: { email?: string }) {
           </label>
           <label>
             Confirme a nova senha
-            <input placeholder="Repita a nova senha"
+            <input
+              placeholder="Repita a nova senha"
               name="confirm"
               type="password"
               required
@@ -73,7 +76,8 @@ function Current() {
   return (
     <label>
       Senha atual
-      <input placeholder="Digite sua senha atual"
+      <input
+        placeholder="Digite sua senha atual"
         type="password"
         name="current"
         required
@@ -82,7 +86,7 @@ function Current() {
     </label>
   );
 }
-export function Info() {
+export function Info({ name }: { name: string }) {
   return (
     <div className={css.config}>
       <section>
@@ -90,9 +94,42 @@ export function Info() {
           <InfoIcon size={20} />
           Detalhes do sistema
         </h2>
-        <p>Catálogo Ari das Havaianas</p>
+        <p>{name}</p>
         <p>As sessões administrativas duram até 8 horas.</p>
-        <Link href="/login?tab=notificacoes">Histórico de atividades</Link>
+        <Link href="/login?tab=registros">Histórico de atividades</Link>
+      </section>
+      <section>
+        <h2>
+          <Headset size={20} />
+          Suporte do app
+        </h2>
+        <p>
+          Desenvolvido por <strong>Kelvyn Khrystian</strong>
+        </p>
+        <a
+          href="https://kelvynk.com.br"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={css.row}
+        >
+          <Globe size={18} />
+          kelvynk.com.br ↗
+        </a>
+        <a
+          className={css.download}
+          href={
+            "https://wa.me/5598991054292?text=" +
+            encodeURIComponent(
+              "Olá, Kelvyn! Preciso de suporte no catálogo da loja " +
+                name +
+                ".",
+            )
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Falar com o suporte no WhatsApp ↗
+        </a>
       </section>
     </div>
   );

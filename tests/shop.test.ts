@@ -31,3 +31,15 @@ it("exige endereço na entrega", () =>
       address: "",
     }).success,
   ).toBe(false));
+it("não usa o saldo de outra numeração nem de outra cor", () => {
+  const grade = {
+    ...p,
+    sizes: "39/40,41/42",
+    stock: 9,
+    bySize: JSON.stringify({ "39/40": 1, "41/42": 8 }),
+  };
+  expect(() =>
+    quote([item], [grade, { ...p, slug: "preta", stock: 20 }]),
+  ).toThrow();
+  expect(quote([{ ...item, qty: 1 }], [grade]).total).toBe(3990);
+});

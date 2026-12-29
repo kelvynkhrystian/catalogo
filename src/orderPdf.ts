@@ -11,12 +11,24 @@ export async function orderPdf(o: Purchase, s: Store) {
     red = rgb(0.83, 0.02, 0.05),
     white = rgb(1, 1, 1);
   const code = o.id.slice(0, 8).toUpperCase();
-  const logo = s.brand
-    ? await db.asset.findUnique({ where: { id: s.brand.slice(7) } })
+  const logo = s.logo
+    ? await db.asset.findUnique({ where: { id: s.logo.slice(7) } })
     : null;
-  const badge = logo
-    ? await pdf.embedPng(await sharp(logo.data).png().toBuffer())
-    : null;
+  const horizontal = logo
+    ? await sharp(logo.data).png().toBuffer()
+    : await sharp({
+        create: { width: 491, height: 73, channels: 3, background: "white" },
+      })
+        .joinChannel(
+          await sharp("public/referencia.png")
+            .extract({ left: 33, top: 10, width: 491, height: 73 })
+            .extractChannel("green")
+            .png()
+            .toBuffer(),
+        )
+        .png()
+        .toBuffer();
+  const badge = await pdf.embedPng(horizontal);
   let page = pdf.addPage([595, 842]),
     y = 0;
   function text(
@@ -45,11 +57,8 @@ export async function orderPdf(o: Purchase, s: Store) {
   }
   function header() {
     page.drawRectangle({ x: 0, y: 752, width: 595, height: 90, color: red });
-    if (badge) {
-      const dim = badge.scaleToFit(60, 60);
-      page.drawImage(badge, { x: 35, y: 767, ...dim });
-    }
-    text(s.storeName, badge ? 108 : 38, 52, 22, true, white, 270);
+    const dim = badge.scaleToFit(244, 58);
+    page.drawImage(badge, { x: 38, y: 797 - dim.height / 2, ...dim });
     text("PEDIDO  #" + code, 398, 51, 14, true, white, 160);
     text(
       o.createdAt.toLocaleString("pt-BR", { timeZone: "America/Boa_Vista" }),
@@ -69,11 +78,17 @@ export async function orderPdf(o: Purchase, s: Store) {
       red,
     );
     text(o.name, 38, 158, 17, true, ink, 340);
-    text(o.phone, 420, 158);
+    text(
+      "Telefone: " + o.phone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3"),
+      38,
+      179,
+      12,
+      true,
+    );
     const address = o.address ? "Entrega · " + o.address : "Retirada na loja";
     const lines = address.match(/.{1,73}(?:\s|$)|.{1,73}/g) ?? [];
-    lines.forEach((l, i) => text(l, 38, 182 + i * 16));
-    y = 210 + lines.length * 16;
+    lines.forEach((l, i) => text(l, 38, 199 + i * 16));
+    y = 226 + lines.length * 16;
     text("PRODUTO / TAMANHO", 38, y, 10, true, red);
     text("QTD.", 330, y, 10, true, red);
     text("UNITÁRIO", 394, y, 10, true, red);

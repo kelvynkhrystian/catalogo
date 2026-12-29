@@ -102,6 +102,24 @@ test("primeiro acesso e recuperação", async ({ page }) => {
     await db.activity.count({ where: { title: "Senha redefinida" } }),
   ).toBeGreaterThan(0);
 });
+test("fluxo de recuperação sem copiar senhas", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/login");
+  await page.locator("#password").fill("teste");
+  await page.getByText("Esqueci a senha").click();
+  const layer = page.locator("[data-flow=outgoing]");
+  await expect(layer).toHaveCount(1);
+  await expect(layer.locator("input[type=password]")).toHaveValue("");
+  await expect(layer).toHaveCount(0);
+  await page.goBack();
+  await expect(layer).toHaveCount(1);
+  await expect(layer).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByText("Esqueci a senha").click();
+  await expect(page.locator("#confirm")).toBeVisible();
+  await expect(layer).toHaveCount(0);
+});
 test("painel privado e aparência", async ({ page }) => {
   test.skip(
     !process.env.E2E_EMAIL || !process.env.E2E_PASSWORD,
@@ -125,6 +143,18 @@ test("painel privado e aparência", async ({ page }) => {
         .locator("strong"),
     ).toHaveText(/^[1-9]\d*$/);
   }
+  await expect(
+    page.getByRole("link", { name: "Semana", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "Hoje", exact: true }).click();
+  await expect(page.getByText("Visitas · Hoje")).toBeVisible();
+  await page.goto("/login?tab=info");
+  await expect(
+    page.getByText("Kelvyn Khrystian", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Falar com o suporte/ }),
+  ).toHaveAttribute("href", /^https:\/\/wa.me\//);
   await page.getByRole("button", { name: /Notificações/ }).click();
   await page.getByRole("link", { name: "Ver todas as notificações" }).click();
   await expect(page.getByText("Histórico de atividades")).toBeVisible();
@@ -152,7 +182,7 @@ test("painel privado e aparência", async ({ page }) => {
   await page.getByRole("link", { name: "Geral", exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator("input[type=file]")).toHaveCount(4);
-  await expect(page.locator("input[type=color]")).toHaveCount(2);
+  await expect(page.locator("input[type=color]")).toHaveCount(0);
   if (process.env.E2E_WRITE === "1") {
     await page.getByText("Salvar configurações").click();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
@@ -183,17 +213,18 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     await expect(page.getByRole("button", { name: /Cupons/ })).toBeDisabled();
     await page.getByRole("link", { name: "Produtos", exact: true }).click();
     await page.getByRole("button", { name: "Novo produto" }).click();
-    const editor = page.getByRole("dialog");
+    const editor = page.locator("main");
     for (const [k, v] of Object.entries({
       slug: code,
       model: "Teste de foto",
       color: "Azul",
       price: "38,90",
-      stock: "12",
+
       sizes: "39/40",
       description: "Produto temporário",
     }))
       await editor.locator("[name=" + k + "]").fill(v);
+    await editor.locator('[name="pairs-39/40"]').fill("12");
     await editor.locator("[type=file]").setInputFiles("public/referencia.png");
     await editor.getByText("Salvar produto").click();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
@@ -211,7 +242,7 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     await expect(card).toContainText("12 pares");
     await card.getByRole("button").click();
     await page.getByRole("button", { name: "Editar", exact: true }).click();
-    await page.locator('[name="stock"]').fill("8");
+    await page.locator('[name="pairs-39/40"]').fill("8");
     await page.getByRole("button", { name: "Salvar produto" }).click();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
     await page.getByRole("searchbox").fill(code);
@@ -359,6 +390,13 @@ test("backup protegido, prévia e restauração de catálogo", async ({ page }) 
   backup.store.storeName = "Loja temporária";
   backup.store.logo = backup.products[0].image;
   backup.products[0].stock = 24;
+  backup.products[0].bySize = JSON.stringify(
+    Object.fromEntries(
+      backup.products[0].sizes
+        .split(",")
+        .map((s: string, i: number) => [s, i === 0 ? 1 : i === 1 ? 23 : 0]),
+    ),
+  );
   await page.locator("input[type=file]").setInputFiles({
     name: "backup.json",
     mimeType: "application/json",
@@ -399,9 +437,12 @@ test("venda, PDF, financeiro e estorno de estoque", async ({ page }) => {
     .fill(process.env.E2E_PASSWORD!);
   await page.getByText("Entrar").click();
   await page.getByText("Registrar nova venda").click();
+  await page.getByRole("searchbox").fill(product.slug);
   await page
-    .getByRole("combobox", { name: "Produto", exact: true })
-    .selectOption(product.slug);
+    .getByRole("button", { name: new RegExp(product.slug, "i") })
+    .click();
+  await expect(page.getByLabel("Quantidade")).toHaveAttribute("max", "1");
+  await expect(page.locator("select[name=size] option")).toHaveCount(2);
   await page.getByText("Adicionar item").click();
   await page.getByLabel("Nome", { exact: true }).fill("Cliente Simulado");
   await page.getByLabel("Celular com DDD").fill("95000000000");

@@ -1,4 +1,5 @@
 "use client";
+import { remaining } from "./inventory";
 import Link from "next/link";
 import type { Product } from "@prisma/client";
 import { useBag } from "./bag";
@@ -71,7 +72,14 @@ export default function Checkout({
   }));
   const invalid = lines.some(
     (i) =>
-      !i.p || i.p.price !== i.price || !i.p.sizes.split(",").includes(i.size),
+      !i.p ||
+      i.p.price !== i.price ||
+      i.qty >
+        remaining(
+          i.p,
+          i.size,
+          lines.filter((v) => v !== i),
+        ),
   );
   const total = money(list.reduce((n, i) => n + i.price * i.qty, 0));
   const summary = lines.map(
@@ -230,7 +238,11 @@ export default function Checkout({
           >
             <label>
               Nome
-              <input placeholder="Seu nome completo" autoComplete="name" {...register("name")} />
+              <input
+                placeholder="Seu nome completo"
+                autoComplete="name"
+                {...register("name")}
+              />
             </label>
             <label>
               WhatsApp com DDD
@@ -250,7 +262,10 @@ export default function Checkout({
             {mode === "Entrega" && (
               <label>
                 Endereço
-                <input placeholder="Rua, número, bairro e cidade" {...register("address")} />
+                <input
+                  placeholder="Rua, número, bairro e cidade"
+                  {...register("address")}
+                />
               </label>
             )}
             {Object.values(errors).map((e) => (

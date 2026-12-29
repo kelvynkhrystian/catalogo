@@ -1,3 +1,4 @@
+import Artwork from "./Artwork";
 import Schedule from "./Schedule";
 import Finance from "./Finance";
 import Orders from "./Orders";
@@ -11,7 +12,8 @@ import Link from "next/link";
 import { db, store } from "../../db";
 import { authorized, settings } from "./actions";
 import styles from "./admin.module.scss";
-import { categories } from "../../shop";
+import CategoryList from "./CategoryList";
+import { groups } from "../../shop";
 import Products from "./Products";
 import Panel from "./Panel";
 import Dashboard from "./Dashboard";
@@ -34,6 +36,8 @@ export default async function Admin({
   searchParams,
 }: {
   searchParams: Promise<{
+    editar?: string;
+    cor?: string;
     periodo?: string;
     recover?: string;
     categoria?: string;
@@ -44,6 +48,8 @@ export default async function Admin({
   }>;
 }) {
   const {
+    editar,
+    cor,
     periodo,
     recover,
     categoria,
@@ -87,11 +93,21 @@ export default async function Admin({
     ].includes(requested)
       ? requested
       : "dashboard";
+  const categories = groups(
+    await db.category.findMany({ orderBy: { name: "asc" } }),
+  );
   const filter = Object.entries(categories).find(([key]) => key === categoria);
   const stock =
     tab === "geral" || tab === "categorias"
       ? await db.product.findMany({
-          select: { category: true, active: true, original: true, price: true },
+          select: {
+            image: true,
+            photo: true,
+            category: true,
+            active: true,
+            original: true,
+            price: true,
+          },
         })
       : [];
   const n = Math.min(10000, Math.max(1, parseInt(page || "1") || 1));
@@ -106,13 +122,18 @@ export default async function Admin({
     <div className={styles.shell}>
       <Panel key={tab} tab={tab} logo={s.logo} />
       <main className={styles.admin}>
-        {tab !== "dashboard" && tab !== "produtos" && (
+        {tab !== "categorias" && tab !== "dashboard" && tab !== "produtos" && (
           <h2 className={styles.pageTitle}>
             {titles[tab as keyof typeof titles]}
           </h2>
         )}
         {ok && <p role="status">Alterações salvas.</p>}
-        {erro === "saldo" ? (
+        {erro && tab === "categorias" ? (
+          <p role="alert">
+            Confira o nome da categoria. Use um nome único e remova os produtos
+            antes de excluir.
+          </p>
+        ) : erro === "saldo" ? (
           <p role="alert">
             Não foi possível atualizar. Confira se os itens existem e têm saldo
             suficiente.
@@ -143,7 +164,7 @@ export default async function Admin({
         ) : tab === "credenciais" ? (
           <Access email={account?.email} />
         ) : tab === "info" ? (
-          <Info />
+          <Info name={s.storeName} />
         ) : tab === "configuracoes" ? (
           <form action={settings} className={styles.config}>
             <section>
@@ -202,54 +223,18 @@ export default async function Admin({
                 <ImageIcon size={20} />
                 Identidade visual
               </h2>
-              <label>
-                Cor principal
-                <input
-                  name="primaryColor"
-                  type="color"
-                  defaultValue={s.primaryColor}
-                />
-              </label>
-              <label>
-                Fundo
-                <input
-                  name="background"
-                  type="color"
-                  defaultValue={s.background}
-                />
-              </label>
               <p>
-                Use PNG, JPG ou WebP de até 2 MB. Para a marca, prefira PNG
-                transparente.
+                Use PNG, JPG ou WebP de até 2 MB. Prefira logos com fundo
+                transparente. Tamanhos recomendados abaixo.
               </p>
               {(["brand", "logo", "favicon", "footer"] as const).map(
-                (key, i) => (
-                  <div key={key}>
-                    <label>
-                      {
-                        [
-                          "Logo principal",
-                          "Logo horizontal",
-                          "Favicon",
-                          "Logo do rodapé",
-                        ][i]
-                      }
-                      <input
-                        type="file"
-                        name={key}
-                        accept="image/png,image/jpeg,image/webp"
-                      />
-                    </label>
-                    {s[key] && (
-                      <p>
-                        <a href={s[key]!} target="_blank">
-                          Ver imagem
-                        </a>{" "}
-                        <input type="checkbox" id={key} name={"reset" + key} />
-                        <label htmlFor={key}>Restaurar padrão</label>
-                      </p>
-                    )}
-                  </div>
+                (field) => (
+                  <Artwork
+                    key={field + (s[field] ?? "")}
+                    field={field}
+                    src={s[field]}
+                    name={s.storeName}
+                  />
                 ),
               )}
             </section>
@@ -274,29 +259,16 @@ export default async function Admin({
             </Link>
           </section>
         ) : tab === "categorias" ? (
-          <section>
-            {Object.entries(categories).map(([id, label]) => (
-              <Link
-                key={id}
-                className={styles.row}
-                href={"/login?tab=produtos&categoria=" + id}
-              >
-                {label}
-                <b>
-                  {
-                    stock.filter((p) =>
-                      id === "promocoes"
-                        ? (p.original ?? 0) > p.price
-                        : p.category === id,
-                    ).length
-                  }{" "}
-                  →
-                </b>
-              </Link>
-            ))}
-          </section>
+          <CategoryList
+            key={JSON.stringify(categories)}
+            categories={categories}
+            products={stock}
+          />
         ) : tab === "produtos" ? (
           <Products
+            categories={categories}
+            edit={editar}
+            variant={cor}
             key={JSON.stringify([categoria, ok, erro])}
             items={await db.product.findMany({
               orderBy: [{ rank: "asc" }, { slug: "asc" }],

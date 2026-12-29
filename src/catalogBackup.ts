@@ -1,3 +1,5 @@
+import { categoryKey } from "./shop";
+import { validGrid } from "./inventory";
 import { z } from "zod";
 import sharp from "sharp";
 import { readFile } from "node:fs/promises";
@@ -9,6 +11,12 @@ const media = z.string().regex(/^\/media\/[a-zA-Z0-9_-]{1,100}$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const price = z.int().positive().max(99999999);
 const schema = z.object({
+  categories: z
+    .array(
+      z.object({ slug: categoryKey, name: z.string().trim().min(2).max(40) }),
+    )
+    .max(5000)
+    .default([]),
   version: z.literal("ari-1"),
   created: z.iso.datetime(),
   store: z.object({
@@ -31,7 +39,7 @@ const schema = z.object({
           slug: z.string().regex(/^[a-z0-9-]{2,70}$/),
           model: z.string().min(2).max(80),
           color: z.string().min(2).max(60),
-          category: z.enum(["feminino", "masculino", "infantil"]),
+          category: categoryKey,
           price,
           original: price.nullable(),
           image: media,
@@ -47,17 +55,20 @@ const schema = z.object({
           featured: z.boolean(),
           active: z.boolean(),
           rank: z.int32(),
+          bySize: z.string().max(2000).nullable().default(null),
           stock: z.int().min(0).max(9999999).nullable(),
         })
+        .refine(validGrid)
         .refine((p) => !p.original || p.original > p.price),
     )
     .max(5000),
   assets: z.record(media, z.string().max(6000000).base64()),
 });
 export async function exportCatalog() {
-  const [store, products] = await db.$transaction([
+  const [store, products, categories] = await db.$transaction([
     db.store.findUniqueOrThrow({ where: { id: 1 } }),
     db.product.findMany({ orderBy: { rank: "asc" } }),
+    db.category.findMany(),
   ]);
   const assets: Record<string, string> = {};
   for (const p of products)
@@ -80,6 +91,7 @@ export async function exportCatalog() {
     assets[id] = Buffer.from(a.data).toString("base64");
   }
   return schema.parse({
+    categories,
     version: "ari-1",
     created: new Date().toISOString(),
     store,
@@ -89,7 +101,15 @@ export async function exportCatalog() {
 }
 
 export async function importCatalog(input: unknown, apply: boolean) {
-  const { store, products, assets, created } = schema.parse(input);
+  const { categories, store, products, assets, created } = schema.parse(input);
+  if (
+    products.some(
+      (p) =>
+        p.category.startsWith("cat-") &&
+        !categories.some((c) => c.slug === p.category),
+    )
+  )
+    throw Error();
   const slugs = new Set(products.map((p) => p.slug));
   if (slugs.size !== products.length) throw Error("Códigos duplicados");
   const keys = new Set(
@@ -142,6 +162,12 @@ export async function importCatalog(input: unknown, apply: boolean) {
   const path = (key: string) => "/media/" + images.get(key)!.id;
   await db.$transaction(
     async (tx) => {
+      for (const c of categories)
+        await tx.category.upsert({
+          where: { slug: c.slug },
+          create: c,
+          update: { name: c.name },
+        });
       for (const image of images.values())
         await tx.asset.upsert({
           where: { id: image.id },

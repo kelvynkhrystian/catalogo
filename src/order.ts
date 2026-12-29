@@ -13,6 +13,7 @@ export async function order(input: unknown) {
     const { rows, total } = quote(items, products);
     const { whatsapp } = await store();
     const record = {
+      origin: "loja",
       id,
       name: customer.name,
       phone: customer.phone,

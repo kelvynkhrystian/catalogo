@@ -1,6 +1,6 @@
 import { db, store } from "../../db";
 import Shop from "../../Storefront";
-import { categories } from "../../shop";
+import { groups } from "../../shop";
 import { notFound } from "next/navigation";
 export default async function Page({
   params,
@@ -9,13 +9,15 @@ export default async function Page({
 }) {
   const { path = [] } = await params;
   const [route = "", slug] = path;
-  const [items, settings] = await Promise.all([
+  const [items, settings, rows] = await Promise.all([
     db.product.findMany({
       where: { active: true },
       orderBy: [{ rank: "asc" }, { slug: "asc" }],
     }),
     store(),
+    db.category.findMany({ orderBy: { name: "asc" } }),
   ]);
+  const categories = groups(rows);
   if (
     route === "produto"
       ? path.length !== 2 || !items.some((p) => p.slug === slug)
@@ -32,6 +34,7 @@ export default async function Page({
     notFound();
   return (
     <Shop
+      categories={categories}
       key={path.join("/")}
       route={route}
       slug={slug}

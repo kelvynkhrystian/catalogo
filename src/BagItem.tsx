@@ -1,3 +1,4 @@
+import { remaining } from "./inventory";
 import { useRef, useState, useEffect } from "react";
 import type { Product } from "@prisma/client";
 import Link from "next/link";
@@ -55,11 +56,16 @@ export default function BagItem({
   }
   function save() {
     if (!selected || !selected.sizes.split(",").includes(size)) return;
-    const other = items.find(
-      (v) => v !== item && v.slug === slug && v.size === size,
-    );
-    if (item.qty + (other?.qty ?? 0) > 20)
-      return toast.error("Essa alteração ultrapassa o limite de 20 pares.");
+
+    if (
+      item.qty >
+      remaining(
+        selected,
+        size,
+        items.filter((v) => v !== item),
+      )
+    )
+      return toast.error("Quantidade acima do limite disponível.");
     replaceLine(item, { slug, size, price: selected.price, qty: item.qty });
     dialog.current?.close();
     toast.success("Item atualizado");
@@ -126,7 +132,7 @@ export default function BagItem({
             <b key={item.qty}>{item.qty}</b>
             <button
               aria-label="Aumentar"
-              disabled={item.qty >= 20}
+              disabled={!p || !remaining(p, item.size, items)}
               onClick={() => change(item, 1)}
             >
               <Plus />
@@ -180,9 +186,12 @@ export default function BagItem({
                 <option value="" disabled>
                   Escolha o tamanho
                 </option>
-                {selected.sizes.split(",").map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
+                {selected.sizes
+                  .split(",")
+                  .filter((s) => remaining(selected, s) > 0)
+                  .map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
               </select>
             </label>
             <button className="cta" disabled={!size} onClick={save}>

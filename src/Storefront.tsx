@@ -1,4 +1,5 @@
 "use client";
+import { remaining } from "./inventory";
 import { Visit } from "./Presence";
 import Credits from "./Credits";
 import type { Product, Store } from "@prisma/client";
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useBag } from "./bag";
-import { categories, money, discount } from "./shop";
+import { money, discount } from "./shop";
 import styles from "./shop.module.scss";
 import Checkout from "./Checkout";
 type P = Product;
@@ -159,7 +160,13 @@ function Hero({ ready }: { ready: boolean }) {
     </section>
   );
 }
-function Categories() {
+function Categories({
+  categories,
+  items,
+}: {
+  categories: Record<string, string>;
+  items: P[];
+}) {
   const drag = useRef({ start: 0, left: 0, active: false, moved: false });
   return (
     <div
@@ -201,19 +208,21 @@ function Categories() {
       {Object.entries(categories).map(([k, label]) => (
         <Link key={k} href={"/" + k} draggable={false}>
           <Photo
-            p={{
-              photo:
-                (
-                  {
-                    promocoes: 0,
-                    feminino: 10,
-                    masculino: 9,
-                    infantil: 6,
-                  } as Record<string, number>
-                )[k] ?? 0,
-              image: null,
-              color: label,
-            }}
+            p={
+              items.find((p) => p.category === k) ?? {
+                photo:
+                  (
+                    {
+                      promocoes: 0,
+                      feminino: 10,
+                      masculino: 9,
+                      infantil: 6,
+                    } as Record<string, number>
+                  )[k] ?? 0,
+                image: null,
+                color: label,
+              }
+            }
           />
           <span className="categoryName">{label}</span>
         </Link>
@@ -257,9 +266,8 @@ function Buy({
   const { items, change } = useBag();
   function buy() {
     if (!size) return choose?.();
-    const existing = items.find((i) => i.slug === p.slug && i.size === size);
-    if (existing && existing.qty >= 20)
-      return toast.error("Limite de 20 pares por tamanho.");
+    if (!remaining(p, size, items))
+      return toast.error("Limite disponível para este tamanho atingido.");
     change({ slug: p.slug, size, price: p.price, qty: 1 }, 1);
     toast.success("Adicionado à sacola");
   }
@@ -275,17 +283,20 @@ function Choices({ p, close }: { p: P; close?: () => void }) {
     <>
       <b>Escolha o tamanho</b>
       <div className="sizes">
-        {p.sizes.split(",").map((s) => (
-          <button key={s} aria-pressed={size === s} onClick={() => set(s)}>
-            {s}
-          </button>
-        ))}
+        {p.sizes
+          .split(",")
+          .filter((s) => remaining(p, s) > 0)
+          .map((s) => (
+            <button key={s} aria-pressed={size === s} onClick={() => set(s)}>
+              {s}
+            </button>
+          ))}
       </div>
       {size ? (
         <Buy p={p} size={size} />
       ) : (
         <button disabled className="cta">
-          Selecione o tamanho
+          {p.stock === 0 ? "Esgotado" : "Selecione o tamanho"}
         </button>
       )}
       {close ? (
@@ -437,7 +448,15 @@ function Detail({ p: initial, items }: { p: P; items: P[] }) {
     </section>
   );
 }
-function Listing({ items, route }: { items: P[]; route: string }) {
+function Listing({
+  items,
+  route,
+  categories,
+}: {
+  categories: Record<string, string>;
+  items: P[];
+  route: string;
+}) {
   const [q, setQ] = useState(""),
     [filter, setFilter] = useState(route === "produtos" ? "" : route),
     [sort, setSort] = useState("");
@@ -495,12 +514,14 @@ function Listing({ items, route }: { items: P[]; route: string }) {
   );
 }
 export default function Shop({
+  categories,
   items,
   settings,
   route,
   slug,
 }: {
   items: P[];
+  categories: Record<string, string>;
   settings: Store;
   route: string;
   slug?: string;
@@ -588,7 +609,7 @@ export default function Shop({
               </div>
               <section>
                 <Heading name="Categorias" />
-                <Categories />
+                <Categories items={items} categories={categories} />
               </section>
             </div>
             <Heading name="Mais Vendidos" />
@@ -601,7 +622,7 @@ export default function Shop({
         ) : route === "categorias" ? (
           <>
             <h1>Categorias</h1>
-            <Categories />
+            <Categories items={items} categories={categories} />
           </>
         ) : route === "produto" ? (
           <Detail p={items.find((i) => i.slug === slug)!} items={items} />
@@ -612,7 +633,7 @@ export default function Shop({
             brand={settings.brand}
           />
         ) : (
-          <Listing items={items} route={route} />
+          <Listing categories={categories} items={items} route={route} />
         )}
       </main>
       <footer>
@@ -647,30 +668,25 @@ export default function Shop({
 
           <Link href="/sacola">Sacola</Link>
           <div className={styles.social}>
-            <a
-              aria-label={
-                settings.instagram ? "Instagram" : "Instagram indisponível"
-              }
-              aria-disabled={!settings.instagram}
-              href={
-                settings.instagram
-                  ? "https://www.instagram.com/" + settings.instagram + "/"
-                  : undefined
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
+            {settings.instagram && (
+              <a
+                aria-label="Instagram"
+                href={"https://www.instagram.com/" + settings.instagram + "/"}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <circle cx="12" cy="12" r="4.3" />
-                <circle cx="17.5" cy="6.6" r=".5" />
-              </svg>
-            </a>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4.3" />
+                  <circle cx="17.5" cy="6.6" r=".5" />
+                </svg>
+              </a>
+            )}
             <a
               aria-label="WhatsApp"
               href={"https://wa.me/" + settings.whatsapp}

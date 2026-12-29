@@ -1,4 +1,5 @@
 "use server";
+import { grid, validGrid } from "../../inventory";
 import { encodePassword, verifyPassword } from "../../password";
 import { db, log } from "../../db";
 import { cookies } from "next/headers";
@@ -8,7 +9,7 @@ import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import sharp from "sharp";
 import type { Prisma } from "@prisma/client";
-import { purchase, quote, money } from "../../shop";
+import { categoryKey, purchase, quote, money } from "../../shop";
 const digest = (v: string) => createHash("sha256").update(v).digest();
 const key = "ari_admin";
 const attempts: number[] = [];
@@ -165,7 +166,7 @@ export async function login(form: FormData) {
     expires,
   });
   log("acesso.autorizado");
-  redirect("/login");
+  redirect("/login?tab=dashboard");
 }
 export async function logout() {
   const jar = await cookies();
@@ -214,7 +215,6 @@ function finish(tab: string, ok = true): never {
   }
   redirect("/login?tab=" + tab + (ok ? "&ok=1" : "&erro=dados"));
 }
-const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 export async function settings(f: FormData) {
   await guard();
   const v = z
@@ -236,8 +236,6 @@ export async function settings(f: FormData) {
         .trim()
         .transform((v) => v.replace(/[.\s/\-]/g, "").toUpperCase())
         .pipe(z.string().regex(/^(?:[A-Z0-9]{12}[0-9]{2})?$/)),
-      primaryColor: hex,
-      background: hex,
     })
     .safeParse(Object.fromEntries(f));
   if (!v.success) finish("configuracoes", false);
@@ -275,16 +273,10 @@ export async function product(f: FormData) {
       slug: z.string().regex(/^[a-z0-9-]{2,70}$/),
       model: z.string().trim().min(2).max(80),
       color: z.string().trim().min(2).max(60),
-      stock: z.union([
-        z.literal("").transform(() => null),
-        z
-          .string()
-          .regex(/^\d{1,7}$/)
-          .transform(Number),
-      ]),
+
       price: cents,
       original: z.union([z.literal("").transform(() => null), cents]),
-      category: z.enum(["feminino", "masculino", "infantil"]),
+      category: categoryKey,
       sizes: z
         .string()
         .transform((s) =>
@@ -293,7 +285,7 @@ export async function product(f: FormData) {
         .pipe(
           z
             .string()
-            .max(200)
+            .max(191)
             .regex(/^\d{2}(\/\d{2})?(,\d{2}(\/\d{2})?)*$/),
         ),
       description: z.string().trim().min(4).max(1500),
@@ -302,23 +294,47 @@ export async function product(f: FormData) {
   if (!v.success || (v.data.original && v.data.original <= v.data.price))
     finish("produtos", false);
   try {
+    const counts = Object.fromEntries(
+      v.data.sizes.split(",").map((size) => [
+        size,
+        Number(
+          z
+            .string()
+            .regex(/^\d{1,7}$/)
+            .parse(f.get("pairs-" + size)),
+        ),
+      ]),
+    );
+    const stock = Object.values(counts).reduce((n, v) => n + v, 0);
+    if (stock > 9999999) throw Error();
     const image = await upload(f, "image");
     const data = {
       ...v.data,
+      stock,
+      bySize: JSON.stringify(counts),
       featured: f.has("featured"),
       active: f.has("active"),
       image,
     };
     await db.$transaction(async (tx) => {
+      await tx.category.findUniqueOrThrow({ where: { slug: data.category } });
       const adding = f.has("new");
       if (adding && !image) throw Error();
       const where = { slug: data.slug };
       const before = adding
         ? null
         : await tx.product.findUniqueOrThrow({ where });
+      if (
+        before &&
+        (before.bySize ?? String(before.stock)) !== f.get("previous")
+      )
+        throw Error();
       const after = adding
         ? await tx.product.create({ data: { ...data, photo: 0 } })
-        : await tx.product.update({ where, data });
+        : await tx.product.update({
+            where: { ...where, stock: before?.stock, bySize: before?.bySize },
+            data,
+          });
       const diff = before ? changes(before, after) : money(after.price);
       if (diff)
         await tx.activity.create({
@@ -360,12 +376,14 @@ export async function status(f: FormData) {
       if (!old.simulated) {
         if (complete) await deduct(tx, old.id, old.rows as StockLine[]);
         if (old.status === "Concluído" && Array.isArray(old.deducted)) {
-          for (const r of old.deducted as StockLine[]) {
-            const restored = await tx.product.updateMany({
-              where: { slug: r.slug, stock: { not: null } },
-              data: { stock: { increment: r.qty } },
-            });
-            if (!restored.count) throw Error();
+          for (const [index, r] of (old.deducted as StockLine[]).entries()) {
+            const matches = (old.rows as StockLine[]).filter(
+              (row) => row.slug === r.slug,
+            );
+            const offset = (old.deducted as StockLine[])
+              .slice(0, index)
+              .filter((row) => row.slug === r.slug).length;
+            await moveStock(tx, { ...matches[offset], ...r }, 1);
           }
           await tx.purchase.update({
             where: { id: old.id },
@@ -396,6 +414,7 @@ const labels: Record<string, string> = {
   color: "Cor",
   category: "Categoria",
   stock: "Estoque",
+  bySize: "Grade",
   price: "Preço",
   original: "Preço anterior",
   sizes: "Tamanhos",
@@ -485,22 +504,53 @@ export async function markRead(id: number, all = false) {
     data: { readAt: new Date() },
   });
 }
-type StockLine = { slug: string; qty: number };
+type StockLine = { slug: string; qty: number; size: string; color?: string };
+async function moveStock(
+  tx: Prisma.TransactionClient,
+  r: StockLine,
+  sign: 1 | -1,
+) {
+  const p = await tx.product.findUniqueOrThrow({ where: { slug: r.slug } });
+  if (
+    (sign === -1 && !p.bySize) ||
+    p.stock === null ||
+    !r.size ||
+    !p.sizes.split(",").includes(r.size) ||
+    (r.color && r.color !== p.color)
+  )
+    throw Error();
+  const counts = grid(p);
+  if (p.bySize) counts[r.size] += sign * r.qty;
+  const data = {
+    stock: p.stock + sign * r.qty,
+    bySize: p.bySize ? JSON.stringify(counts) : null,
+  };
+  if (
+    data.stock < 0 ||
+    data.stock > 9999999 ||
+    !validGrid({ ...data, sizes: p.sizes })
+  )
+    throw Error();
+  await tx.product.update({
+    where: {
+      slug: p.slug,
+      stock: p.stock,
+      bySize: p.bySize,
+      sizes: p.sizes,
+      color: p.color,
+    },
+    data,
+  });
+}
 async function deduct(
   tx: Prisma.TransactionClient,
   id: string,
   rows: StockLine[],
 ) {
   const deducted: StockLine[] = [];
-  for (const { slug, qty } of rows) {
-    const p = await tx.product.findUniqueOrThrow({ where: { slug } });
-    if (p.stock === null) continue;
-    const updated = await tx.product.updateMany({
-      where: { slug, stock: { gte: qty } },
-      data: { stock: { decrement: qty } },
-    });
-    if (!updated.count) throw Error("Estoque insuficiente");
-    deducted.push({ slug, qty });
+  for (const { slug, qty, size, color } of rows) {
+    await moveStock(tx, { slug, qty, size, color }, -1);
+    deducted.push({ slug, qty, size, color });
   }
   await tx.purchase.update({ where: { id }, data: { deducted } });
   await tx.activity.create({
@@ -514,6 +564,8 @@ async function deduct(
           .map(
             (r) =>
               r.slug +
+              " " +
+              r.size +
               " " +
               (deducted.some((d) => d.slug === r.slug)
                 ? "−" + r.qty
@@ -542,6 +594,7 @@ export async function registerSale(input: unknown) {
           address: customer.mode === "Entrega" ? customer.address : null,
           rows,
           total,
+          origin: "direta",
           status: "Concluído",
           completedAt: new Date(),
         },
@@ -584,7 +637,7 @@ export async function searchOrders(input: unknown) {
       q: z.string().max(100),
       state: z.enum(["", "Recebido", "Confirmado", "Concluído", "Cancelado"]),
       mode: z.enum(["", "Entrega", "Retirada"]),
-      kind: z.enum(["", "real", "simulado"]),
+      kind: z.enum(["", "real", "simulado", "direta", "loja"]),
       page: z.number().int().positive().max(100000),
     })
     .parse(input);
@@ -593,6 +646,7 @@ export async function searchOrders(input: unknown) {
   return db.purchase.findMany({
     where: {
       status: state || undefined,
+      origin: kind === "direta" || kind === "loja" ? kind : undefined,
       simulated: kind ? kind === "simulado" : undefined,
       address: mode ? (mode === "Entrega" ? { not: null } : null) : undefined,
       OR: term
@@ -613,4 +667,53 @@ export async function searchOrders(input: unknown) {
     take: 21,
     skip: (page - 1) * 20,
   });
+}
+
+export async function categoryAction(form: FormData) {
+  await guard();
+  try {
+    const name = z.string().trim().min(2).max(40).parse(form.get("name"));
+    if (name.localeCompare("Promoções", "pt-BR", { sensitivity: "base" }) === 0)
+      throw Error();
+    const key = form.get("slug");
+    const slug = categoryKey.parse(
+      key ||
+        "cat-" +
+          name
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, ""),
+    );
+    const remove = form.has("remove");
+    await db.$transaction(
+      async (tx) => {
+        if (remove) {
+          if (
+            !slug.startsWith("cat-") ||
+            (await tx.product.count({ where: { category: slug } }))
+          )
+            throw Error();
+          await tx.category.delete({ where: { slug } });
+        } else if (key)
+          await tx.category.update({ where: { slug }, data: { name } });
+        else await tx.category.create({ data: { name, slug } });
+        await tx.activity.create({
+          data: {
+            title: remove
+              ? "Categoria excluída"
+              : key
+                ? "Categoria alterada"
+                : "Categoria criada",
+            detail: name,
+          },
+        });
+      },
+      { isolationLevel: "Serializable" },
+    );
+  } catch {
+    finish("categorias", false);
+  }
+  finish("categorias");
 }

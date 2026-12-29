@@ -38,7 +38,13 @@ export default async function Finance() {
         <form action={expense}>
           <label>
             Descrição
-            <input placeholder="Ex. Embalagens" name="description" required minLength={2} maxLength={120} />
+            <input
+              placeholder="Ex. Embalagens"
+              name="description"
+              required
+              minLength={2}
+              maxLength={120}
+            />
           </label>
           <label>
             Valor (R$)

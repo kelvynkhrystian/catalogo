@@ -119,6 +119,8 @@ export default function Orders({
           >
             <option value="">Reais e simulados</option>
             <option value="real">Reais</option>
+            <option value="direta">Venda direta</option>
+            <option value="loja">Loja online</option>
             <option value="simulado">Simulados</option>
           </select>
         </div>
@@ -217,7 +219,14 @@ function Card({
       <summary>
         <div>
           <span>
-            #{code} {o.simulated && "· Simulação"}
+            #{code}{" "}
+            {o.simulated
+              ? "· Simulação"
+              : o.origin === "direta"
+                ? "· Venda direta"
+                : o.origin === "loja"
+                  ? "· Loja online"
+                  : ""}
           </span>
           <em data-status={o.status}>
             {o.status === "Concluído" ? "Concluído/Entregue" : o.status}

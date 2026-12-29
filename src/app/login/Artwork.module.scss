@@ -1,0 +1,74 @@
+.card {
+  border: 1px solid #dee3eb;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.preview {
+  display: grid;
+  place-items: center;
+  background: var(--red);
+  height: 118px;
+  overflow: hidden;
+  &[data-field="favicon"],
+  &[data-field="brand"] {
+    background: #f5f6f8;
+  }
+  img {
+    object-fit: contain;
+    max-width: 90%;
+  }
+  &[data-field="favicon"] img {
+    width: 56px;
+    height: 56px;
+  }
+  :global(.logo) {
+    display: block;
+    width: min(80%, 260px);
+    mix-blend-mode: screen;
+    filter: grayscale(1) contrast(2);
+  }
+  > span:not(:global(.logo)) {
+    width: 190px;
+    border-width: 3px;
+  }
+}
+.info {
+  padding: 14px;
+  display: grid;
+  gap: 5px;
+  small {
+    color: #576579;
+  }
+  label.upload {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    background: #fff1f1;
+    color: #bd0000;
+    border-radius: 10px;
+    padding: 12px;
+    margin: 8px 0 0;
+    font-size: 14px;
+    &:focus-within {
+      outline: 2px solid #1260b3;
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      margin: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  label.restore {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+}
