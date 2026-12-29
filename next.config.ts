@@ -1,0 +1,1 @@
+export default {devIndicators:false,experimental:{serverActions:{bodySizeLimit:'10mb'}}}

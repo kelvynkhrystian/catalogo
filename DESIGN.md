@@ -1,0 +1,2 @@
+# Vitrine
+Usar a arte de referência, vermelho #E60000, marinho #10243D, amarelo #FFD600 e branco. Duas colunas no celular, quatro em telas largas. Tipografia Nunito, botões arredondados, foco visível e movimento reduzido.

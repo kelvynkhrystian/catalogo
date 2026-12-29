@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "mysql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+model Store {
+  id           Int     @id @default(1)
+  whatsapp     String
+  primaryColor String  @default("#E60000")
+  background   String  @default("#F7F7F7")
+  logo         String?
+  loading      String?
+  favicon      String?
+  footer       String?
+}
+
+model Asset {
+  id   String @id @default(cuid())
+  data Bytes  @db.MediumBlob
+}
+
+model Product {
+  slug        String  @id
+  model       String
+  color       String
+  category    String
+  price       Int
+  original    Int?
+  photo       Int
+  image       String?
+  description String  @db.Text
+  sizes       String
+  featured    Boolean @default(false)
+  active      Boolean @default(true)
+  rank        Int     @default(100)
+}
+
+model Purchase {
+  id        String   @id
+  name      String
+  phone     String
+  address   String?
+  rows      Json
+  total     Int
+  status    String   @default("Recebido")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Session {
+  hash    String   @id
+  expires DateTime
+}
