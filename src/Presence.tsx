@@ -1,30 +1,74 @@
 "use client";
-import { useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
 import { heartbeat, online } from "./visitorActions";
 import { Users, ChartNoAxesColumn } from "lucide-react";
 import { periods, type Period } from "./finance";
 import css from "./Presence.module.scss";
+let fallback: { id: string; at: number } | undefined;
+export function visitId() {
+  const at = Date.now();
+  let prev = fallback;
+  try {
+    prev = JSON.parse(localStorage.getItem("ari-visit") || "null") ?? fallback;
+  } catch {}
+  const id =
+    prev && prev.at > at - 1800000 && typeof prev.id === "string"
+      ? prev.id
+      : crypto.randomUUID();
+  fallback = { id, at };
+  try {
+    localStorage.setItem("ari-visit", JSON.stringify(fallback));
+  } catch {}
+  return id;
+}
+
+function origin() {
+  const tag = new URLSearchParams(location.search)
+    .get("utm_source")
+    ?.toLowerCase();
+  let host = "";
+  try {
+    host = new URL(document.referrer).hostname;
+  } catch {}
+  const source = tag || host;
+  if (!source || source === location.hostname) return "Direto ou desconhecido";
+  for (const [name, label] of Object.entries({
+    google: "Google",
+    instagram: "Instagram",
+    facebook: "Facebook",
+    whatsapp: "WhatsApp",
+    bing: "Bing",
+    tiktok: "TikTok",
+  })) {
+    if (
+      source === name ||
+      source === name + ".com" ||
+      source.endsWith("." + name + ".com") ||
+      source === name + ".com.br" ||
+      source.endsWith("." + name + ".com.br")
+    )
+      return label;
+  }
+  return "Outras origens";
+}
+export function signal(event?: { product?: string; added?: boolean }) {
+  if (document.hidden) return;
+  void heartbeat(visitId(), origin(), event).catch(() => {});
+}
+export function useProductView(slug: string) {
+  useEffect(() => {
+    signal({ product: slug });
+  }, [slug]);
+}
 export function Visit() {
   useEffect(() => {
-    let id = crypto.randomUUID(),
-      last = 0;
-    const ping = () => {
-      if (document.hidden) return;
-      const now = Date.now();
-      if (now - last >= 1800000) id = crypto.randomUUID();
-      last = now;
-      try {
-        const prev = JSON.parse(localStorage.getItem("ari-visit") || "null");
-        if (prev?.at > now - 1800000 && prev.id) id = prev.id;
-      } catch {}
-      try {
-        localStorage.setItem(
-          "ari-visit",
-          JSON.stringify({ id, at: Date.now() }),
-        );
-      } catch {}
-      void heartbeat(id).catch(() => {});
-    };
+    const ping = () => signal();
     ping();
     const timer = setInterval(ping, 40000);
     document.addEventListener("visibilitychange", ping);
@@ -66,7 +110,25 @@ export function usePresence(selected?: string) {
   }, [period]);
   return { period, count: count?.period === period ? count : null };
 }
-export function Online({ period, count }: ReturnType<typeof usePresence>) {
+const LiveContext = createContext<ReturnType<typeof usePresence>>({
+  period: "semana",
+  count: null,
+});
+export function PresenceProvider({
+  children,
+  selected,
+}: {
+  children: ReactNode;
+  selected?: string;
+}) {
+  const state = usePresence(selected);
+  return <LiveContext.Provider value={state}>{children}</LiveContext.Provider>;
+}
+export function LiveCount() {
+  return <>{useContext(LiveContext).count?.live ?? "—"}</>;
+}
+export function Online() {
+  const { period, count } = useContext(LiveContext);
   return (
     <div className={css.online} data-presence="" aria-label="Visitas da loja">
       <div title="Navegadores ativos nos últimos 2 min">

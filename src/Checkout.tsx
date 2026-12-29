@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import { remaining } from "./inventory";
 import Link from "next/link";
 import type { Product } from "@prisma/client";
+import { visitId } from "./Presence";
 import { useBag } from "./bag";
 
 import { useRef, useState, useEffect } from "react";
@@ -103,7 +104,10 @@ export default function Checkout({
     if (!review || busy) return;
     wait(true);
     try {
-      const result = await order({ customer: review, items, id: orderId });
+      const result = await order(
+        { customer: review, items, id: orderId },
+        visitId(),
+      );
       if (!result.whatsapp) return toast.error(result.error);
       const message = [
         "Olá, " +

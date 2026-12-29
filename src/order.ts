@@ -1,8 +1,9 @@
 "use server";
+import { z } from "zod";
 import { isDeepStrictEqual } from "node:util";
 import { db, log, store } from "./db";
 import { money, purchase, quote } from "./shop";
-export async function order(input: unknown) {
+export async function order(input: unknown, visit?: string) {
   const data = purchase.safeParse(input);
   if (!data.success) return { error: "Confira os dados do pedido." };
   const { customer, items, id } = data.data;
@@ -41,6 +42,13 @@ export async function order(input: unknown) {
       !isDeepStrictEqual(saved.rows, rows)
     )
       return { error: "Pedido já registrado. Confira os dados." };
+    if (z.uuid().safeParse(visit).success && visit)
+      await db.storeVisit
+        .updateMany({
+          where: { id: visit },
+          data: { ordered: true, seen: new Date() },
+        })
+        .catch(() => log("visita.falha"));
     log("pedido.registrado");
     return { whatsapp };
   } catch {

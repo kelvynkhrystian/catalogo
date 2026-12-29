@@ -81,6 +81,15 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
       new RegExp("^https://wa.me/" + store.whatsapp),
     );
     expect(await db.purchase.count({ where: { name, total: 7980 } })).toBe(1);
+    expect(
+      await db.storeVisit.count({
+        where: {
+          added: true,
+          ordered: true,
+          viewed: { contains: "top-marinho" },
+        },
+      }),
+    ).toBeGreaterThan(0);
     const download = page.waitForEvent("download");
     await page.getByText("Baixar imagem").click();
     expect((await download).suggestedFilename()).toBe("pedido-ari.png");
@@ -162,6 +171,10 @@ test("painel privado e aparência", async ({ page }) => {
   await expect(
     page.getByRole("complementary").getByText("Visitas · Hoje"),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Análises", exact: true }).click();
+  await expect(page.getByText("Produtos mais vistos")).toBeVisible();
+  await page.getByRole("link", { name: "Mês", exact: true }).click();
+  await expect(page.getByText("Visitas por dia")).toBeVisible();
   await page.goto("/login?tab=info");
   await expect(
     page.getByText("Kelvyn Khrystian", { exact: true }),

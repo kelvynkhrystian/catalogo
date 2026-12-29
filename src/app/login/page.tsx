@@ -1,3 +1,5 @@
+import Analytics from "./Analytics";
+import { PresenceProvider } from "../../Presence";
 import StockReport from "./StockReport";
 import { stockReport } from "../../stockReport";
 import { range } from "../../finance";
@@ -32,6 +34,7 @@ import Dashboard from "./Dashboard";
 import Credits from "../../Credits";
 const titles = {
   dashboard: "Painel geral",
+  analises: "Análises",
   financeiro: "Financeiro",
   venda: "Nova venda",
   pedidos: "Pedidos",
@@ -97,6 +100,7 @@ export default async function Admin({
       "backup",
       "geral",
       "categorias",
+      "analises",
       "financeiro",
       "venda",
       "pedidos",
@@ -154,220 +158,227 @@ export default async function Admin({
       : [];
   return (
     <div className={styles.shell}>
-      <Panel selected={periodo} key={tab} tab={tab} logo={s.logo} />
-      <main className={styles.admin}>
-        {tab !== "categorias" && tab !== "dashboard" && tab !== "produtos" && (
-          <h2 className={styles.pageTitle}>
-            {titles[tab as keyof typeof titles]}
-          </h2>
-        )}
-        {ok && <p role="status">Alterações salvas.</p>}
-        {erro && tab === "categorias" ? (
-          <p role="alert">
-            Confira o nome da categoria. Use um nome único e remova os produtos
-            antes de excluir.
-          </p>
-        ) : erro === "saldo" ? (
-          <p role="alert">
-            Não foi possível atualizar. Confira se os itens existem e têm saldo
-            suficiente.
-          </p>
-        ) : erro === "acesso" ? (
-          <p role="alert">
-            Confira a senha atual, o novo valor e a confirmação. Após várias
-            tentativas, aguarde um minuto.
-          </p>
-        ) : (
-          erro && (
+      <PresenceProvider selected={periodo}>
+        <Panel key={tab} tab={tab} logo={s.logo} />
+        <main className={styles.admin}>
+          {tab !== "analises" &&
+            tab !== "categorias" &&
+            tab !== "dashboard" &&
+            tab !== "produtos" && (
+              <h2 className={styles.pageTitle}>
+                {titles[tab as keyof typeof titles]}
+              </h2>
+            )}
+          {ok && <p role="status">Alterações salvas.</p>}
+          {erro && tab === "categorias" ? (
             <p role="alert">
-              Confira os dados. Use código único, preço anterior maior que o
-              atual e imagens PNG, JPG ou WebP de até 2 MB.
+              Confira o nome da categoria. Use um nome único e remova os
+              produtos antes de excluir.
             </p>
-          )
-        )}
-        {tab === "dashboard" ? (
-          <Dashboard selected={periodo} />
-        ) : tab === "backup" ? (
-          <Backup>
-            <Schedule />
-          </Backup>
-        ) : tab === "registros" ? (
-          <Activity key={n} page={n} records />
-        ) : tab === "notificacoes" ? (
-          <Activity key={n} page={n} />
-        ) : tab === "credenciais" ? (
-          <Access email={account?.email} />
-        ) : tab === "info" ? (
-          <Info name={s.storeName} />
-        ) : tab === "configuracoes" ? (
-          <form action={settings} className={styles.config}>
-            <section>
-              <h2>
-                <Store size={20} />
-                Dados da loja
-              </h2>
-              <label>
-                Nome da loja
-                <input
-                  placeholder="Ex. Ari das Havaianas"
-                  name="storeName"
-                  required
-                  maxLength={100}
-                  defaultValue={s.storeName}
-                />
-              </label>
-              <label>
-                Descrição da loja
-                <textarea
-                  placeholder="Conte um pouco sobre a loja"
-                  name="about"
-                  maxLength={191}
-                  rows={3}
-                  defaultValue={s.about}
-                />
-              </label>
-              <label>
-                CNPJ
-                <input
-                  name="cnpj"
-                  placeholder="00.000.000/0000-00"
-                  defaultValue={s.cnpj}
-                />
-              </label>
-              <label>
-                Instagram
-                <input
-                  name="instagram"
-                  placeholder="@perfil (opcional)"
-                  defaultValue={s.instagram}
-                />
-              </label>
-              <label>
-                WhatsApp da loja com DDD
-                <input
-                  placeholder="5595999999999"
-                  name="whatsapp"
-                  required
-                  defaultValue={s.whatsapp}
-                />
-              </label>
-            </section>
-            <section>
-              <h2>
-                <ImageIcon size={20} />
-                Identidade visual
-              </h2>
-              <p>
-                Use PNG, JPG ou WebP de até 2 MB. Prefira logos com fundo
-                transparente. Tamanhos recomendados abaixo.
+          ) : erro === "saldo" ? (
+            <p role="alert">
+              Não foi possível atualizar. Confira se os itens existem e têm
+              saldo suficiente.
+            </p>
+          ) : erro === "acesso" ? (
+            <p role="alert">
+              Confira a senha atual, o novo valor e a confirmação. Após várias
+              tentativas, aguarde um minuto.
+            </p>
+          ) : (
+            erro && (
+              <p role="alert">
+                Confira os dados. Use código único, preço anterior maior que o
+                atual e imagens PNG, JPG ou WebP de até 2 MB.
               </p>
-              {(["logo", "favicon", "footer"] as const).map((field) => (
-                <Artwork
-                  key={field + (s[field] ?? "")}
-                  field={field}
-                  src={s[field]}
-                />
-              ))}
-            </section>
-            <Submit>Salvar configurações</Submit>
-          </form>
-        ) : tab === "geral" ? (
-          <>
-            <nav className={styles.stockGrid} aria-label="Atalhos de estoque">
-              {(
-                [
-                  ["Produtos cadastrados", stock.length, Boxes, "produtos"],
+            )
+          )}
+          {tab === "dashboard" ? (
+            <Dashboard selected={periodo} />
+          ) : tab === "analises" ? (
+            <Analytics selected={periodo} />
+          ) : tab === "backup" ? (
+            <Backup>
+              <Schedule />
+            </Backup>
+          ) : tab === "registros" ? (
+            <Activity key={n} page={n} records />
+          ) : tab === "notificacoes" ? (
+            <Activity key={n} page={n} />
+          ) : tab === "credenciais" ? (
+            <Access email={account?.email} />
+          ) : tab === "info" ? (
+            <Info name={s.storeName} />
+          ) : tab === "configuracoes" ? (
+            <form action={settings} className={styles.config}>
+              <section>
+                <h2>
+                  <Store size={20} />
+                  Dados da loja
+                </h2>
+                <label>
+                  Nome da loja
+                  <input
+                    placeholder="Ex. Ari das Havaianas"
+                    name="storeName"
+                    required
+                    maxLength={100}
+                    defaultValue={s.storeName}
+                  />
+                </label>
+                <label>
+                  Descrição da loja
+                  <textarea
+                    placeholder="Conte um pouco sobre a loja"
+                    name="about"
+                    maxLength={191}
+                    rows={3}
+                    defaultValue={s.about}
+                  />
+                </label>
+                <label>
+                  CNPJ
+                  <input
+                    name="cnpj"
+                    placeholder="00.000.000/0000-00"
+                    defaultValue={s.cnpj}
+                  />
+                </label>
+                <label>
+                  Instagram
+                  <input
+                    name="instagram"
+                    placeholder="@perfil (opcional)"
+                    defaultValue={s.instagram}
+                  />
+                </label>
+                <label>
+                  WhatsApp da loja com DDD
+                  <input
+                    placeholder="5595999999999"
+                    name="whatsapp"
+                    required
+                    defaultValue={s.whatsapp}
+                  />
+                </label>
+              </section>
+              <section>
+                <h2>
+                  <ImageIcon size={20} />
+                  Identidade visual
+                </h2>
+                <p>
+                  Use PNG, JPG ou WebP de até 2 MB. Prefira logos com fundo
+                  transparente. Tamanhos recomendados abaixo.
+                </p>
+                {(["logo", "favicon", "footer"] as const).map((field) => (
+                  <Artwork
+                    key={field + (s[field] ?? "")}
+                    field={field}
+                    src={s[field]}
+                  />
+                ))}
+              </section>
+              <Submit>Salvar configurações</Submit>
+            </form>
+          ) : tab === "geral" ? (
+            <>
+              <nav className={styles.stockGrid} aria-label="Atalhos de estoque">
+                {(
                   [
-                    "Visíveis na loja",
-                    stock.filter((p) => p.active).length,
-                    Eye,
-                    "produtos&visibilidade=active",
-                  ],
-                  [
-                    "Ocultos",
-                    stock.filter((p) => !p.active).length,
-                    EyeOff,
-                    "produtos&visibilidade=hidden",
-                  ],
-                  [
-                    "Categorias",
-                    Object.keys(categories).length,
-                    LayoutGrid,
-                    "categorias",
-                  ],
-                ] as const
-              ).map(([label, count, Icon, target]) => (
-                <Link key={target} href={"/login?tab=" + target}>
-                  <span>
-                    <Icon size={23} />
-                    <ArrowUpRight size={19} />
-                  </span>
-                  <strong>{count}</strong>
-                  {label}
-                </Link>
-              ))}
-            </nav>
-            <StockReport
-              now={now}
-              data={stockReport(history, stock, now)}
-              example={
-                history.some((r) => r.simulated)
-                  ? stockReport(history, stock, now, true)
-                  : null
-              }
+                    ["Produtos cadastrados", stock.length, Boxes, "produtos"],
+                    [
+                      "Visíveis na loja",
+                      stock.filter((p) => p.active).length,
+                      Eye,
+                      "produtos&visibilidade=active",
+                    ],
+                    [
+                      "Ocultos",
+                      stock.filter((p) => !p.active).length,
+                      EyeOff,
+                      "produtos&visibilidade=hidden",
+                    ],
+                    [
+                      "Categorias",
+                      Object.keys(categories).length,
+                      LayoutGrid,
+                      "categorias",
+                    ],
+                  ] as const
+                ).map(([label, count, Icon, target]) => (
+                  <Link key={target} href={"/login?tab=" + target}>
+                    <span>
+                      <Icon size={23} />
+                      <ArrowUpRight size={19} />
+                    </span>
+                    <strong>{count}</strong>
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+              <StockReport
+                now={now}
+                data={stockReport(history, stock, now)}
+                example={
+                  history.some((r) => r.simulated)
+                    ? stockReport(history, stock, now, true)
+                    : null
+                }
+              />
+            </>
+          ) : tab === "categorias" ? (
+            <CategoryList
+              key={JSON.stringify(rows)}
+              covers={Object.fromEntries(rows.map((c) => [c.slug, c.image]))}
+              categories={categories}
+              products={stock}
             />
-          </>
-        ) : tab === "categorias" ? (
-          <CategoryList
-            key={JSON.stringify(rows)}
-            covers={Object.fromEntries(rows.map((c) => [c.slug, c.image]))}
-            categories={categories}
-            products={stock}
-          />
-        ) : tab === "produtos" ? (
-          <Products
-            categories={categories}
+          ) : tab === "produtos" ? (
+            <Products
+              categories={categories}
 
-            initialVisibility={
-              visibilidade === "active" || visibilidade === "hidden"
-                ? visibilidade
-                : ""
-            }
-            key={JSON.stringify([categoria, visibilidade, ok, erro])}
-            items={await db.product.findMany({
-              where: { parkedBy: null },
-              orderBy: [{ rank: "asc" }, { slug: "asc" }],
-            })}
-            category={filter?.[0] ?? ""}
-          />
-        ) : tab === "financeiro" ? (
-          <Finance />
-        ) : tab === "venda" ? (
-          <Sale
-            products={await db.product.findMany({
-              where: { active: true, parkedBy: null },
-              orderBy: { model: "asc" },
-            })}
-          />
-        ) : (
-          <div>
-            <Orders
-              orders={orders}
-              store={s.storeName}
-              automatic={
-                !!(
-                  process.env.WHATSAPP_TOKEN &&
-                  process.env.WHATSAPP_PHONE_ID &&
-                  process.env.WHATSAPP_GRAPH_VERSION
-                )
+              initialVisibility={
+                visibilidade === "active" || visibilidade === "hidden"
+                  ? visibilidade
+                  : ""
               }
+              key={JSON.stringify([categoria, visibilidade, ok, erro])}
+              items={await db.product.findMany({
+                where: { parkedBy: null },
+                orderBy: [{ rank: "asc" }, { slug: "asc" }],
+              })}
+              category={filter?.[0] ?? ""}
             />
-          </div>
-        )}
-      </main>
-      <footer>
-        <Credits name={s.storeName} />
-      </footer>
+          ) : tab === "financeiro" ? (
+            <Finance />
+          ) : tab === "venda" ? (
+            <Sale
+              products={await db.product.findMany({
+                where: { active: true, parkedBy: null },
+                orderBy: { model: "asc" },
+              })}
+            />
+          ) : (
+            <div>
+              <Orders
+                orders={orders}
+                store={s.storeName}
+                automatic={
+                  !!(
+                    process.env.WHATSAPP_TOKEN &&
+                    process.env.WHATSAPP_PHONE_ID &&
+                    process.env.WHATSAPP_GRAPH_VERSION
+                  )
+                }
+              />
+            </div>
+          )}
+        </main>
+        <footer>
+          <Credits name={s.storeName} />
+        </footer>
+      </PresenceProvider>
     </div>
   );
 }

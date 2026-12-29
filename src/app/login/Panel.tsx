@@ -1,10 +1,11 @@
 "use client";
-import { usePresence, Online } from "../../Presence";
+import { Online } from "../../Presence";
 import Submit from "./Submit";
 import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  ChartNoAxesCombined,
   Wallet,
   ShoppingCart,
   DatabaseBackup,
@@ -31,6 +32,7 @@ import { logout } from "./actions";
 import css from "./Panel.module.scss";
 const pages = [
   ["dashboard", "Painel geral", LayoutDashboard],
+  ["analises", "Análises", ChartNoAxesCombined],
   ["pedidos", "Pedidos", ShoppingBag],
   ["venda", "Nova venda", ShoppingCart],
   ["financeiro", "Financeiro", Wallet],
@@ -51,14 +53,11 @@ const inventory = [
 ] as const;
 export default function Panel({
   tab,
-  selected,
   logo,
 }: {
   tab: string;
-  selected?: string;
   logo: string | null;
 }) {
-  const presence = usePresence(selected);
   const inStock = inventory.some(([key]) => key === tab);
   const [expanded, setExpanded] = useState(
     inStock
@@ -139,7 +138,7 @@ export default function Panel({
           <X />
         </button>
       </div>
-      <Online {...presence} />
+      <Online />
       <nav aria-label="Principal">
         {pages.map(([key, label, Icon]) =>
           key === "estoque" || key === "configuracoes" ? (

@@ -1,6 +1,6 @@
 "use client";
 import { byModel, modelKey, remaining } from "./inventory";
-import { Visit } from "./Presence";
+import { Visit, signal, useProductView } from "./Presence";
 import Credits from "./Credits";
 import type { Product, Store } from "@prisma/client";
 import { useState, useEffect, useRef } from "react";
@@ -308,6 +308,7 @@ function Buy({
     if (!remaining(p, size, items))
       return toast.error("Limite disponível para este tamanho atingido.");
     change({ slug: p.slug, size, price: p.price, qty: 1 }, 1);
+    signal({ added: true });
     toast.success("Adicionado à sacola");
   }
   return (
@@ -390,6 +391,7 @@ function Modal({
   close: () => void;
 }) {
   const [p, select] = useState(initial);
+  useProductView(p.slug);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
@@ -562,6 +564,7 @@ function Grid({
 }
 function Detail({ p: initial, items }: { p: P; items: P[] }) {
   const [p, select] = useState(initial);
+  useProductView(p.slug);
   const variants = byModel(items).get(modelKey(p)) ?? [p];
   const [previous, setPrevious] = useState<P | null>(null);
   function changeColor(item: P) {

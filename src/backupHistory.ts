@@ -66,7 +66,22 @@ export const historySchema = z.object({
       readAt: date.nullable(),
     }),
   ),
-  visits: z.array(z.object({ id: z.uuid(), started: date, seen: date })),
+  visits: z.array(
+    z.object({
+      id: z.uuid(),
+      started: date,
+      seen: date,
+      source: z.string().max(32).nullable().optional(),
+      viewed: z
+        .string()
+        .max(65535)
+        .regex(/^[a-z0-9,-]*$/)
+        .nullable()
+        .optional(),
+      added: z.boolean().optional(),
+      ordered: z.boolean().optional(),
+    }),
+  ),
   schedule: z.object({
     days: z.union([z.literal(0), z.literal(1), z.literal(7), z.literal(30)]),
     keep: z.int().min(1).max(100),

@@ -117,6 +117,10 @@ model SnapshotPart {
 }
 
 model StoreVisit {
+  source String? @db.VarChar(32)
+  viewed String? @db.Text
+  added Boolean @default(false)
+  ordered Boolean @default(false)
   id String @id @db.Char(36)
   started DateTime @default(now())
   seen DateTime

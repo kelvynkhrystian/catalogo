@@ -29,3 +29,5 @@ Estoque → Geral mostra um relatório por data de criação do pedido em Boa Vi
 No menu, Na loja agora conta sessões vistas nos últimos dois minutos. Visitas conta sessões iniciadas no período do painel. A loja envia um sinal a cada 40 segundos quando visível e o menu consulta a contagem a cada 20 segundos. Abas do mesmo perfil compartilham a sessão pelo armazenamento local. Após 30 minutos sem atividade da aba visível, a próxima visita recebe outro identificador.
 
 Na ficha de produto, Adicionar variação abre a próxima cor. No cadastro novo, salva a ficha preenchida antes de continuar. Salvar termina o cadastro. A grade de tamanhos permanece vinculada a cada cor.
+
+Análises agrupa sessões pelo início em Boa Vista. O detalhamento considera sessões novas com origem classificada. Não armazena URL de referência nem parâmetros brutos. Aberturas da ficha e da compra rápida contam uma vez por código em cada sessão. Conversão é a fração das sessões detalhadas com pedido registrado na vitrine. Abandono exige adição sem pedido e pelo menos 30 minutos sem sinal. Os campos adicionais acompanham o backup. O Search Console é um link externo.
