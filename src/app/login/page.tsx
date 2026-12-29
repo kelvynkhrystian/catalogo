@@ -3,7 +3,7 @@ import Link from "next/link";
 import { db, store } from "../../db";
 import { authorized, settings, product, status } from "./actions";
 import styles from "./admin.module.scss";
-import { money } from "../../shop";
+import { categories, money } from "../../shop";
 import type { Product } from "@prisma/client";
 import Panel from "./Panel";
 import Dashboard from "./Dashboard";
@@ -115,21 +115,32 @@ export default async function Admin({
   searchParams,
 }: {
   searchParams: Promise<{
+    categoria?: string;
     tab?: string;
     erro?: string;
     ok?: string;
     page?: string;
   }>;
 }) {
-  const { tab: requested, erro, ok, page } = await searchParams;
+  const { categoria, tab: requested, erro, ok, page } = await searchParams;
   const s = await store();
   if (!(await authorized()))
     return <Login logo={s.logo} error={erro === "acesso"} />;
 
   const tab =
-    requested && ["pedidos", "produtos", "configuracoes"].includes(requested)
+    requested &&
+    ["geral", "categorias", "pedidos", "produtos", "configuracoes"].includes(
+      requested,
+    )
       ? requested
       : "dashboard";
+  const filter = Object.entries(categories).find(([key]) => key === categoria);
+  const stock =
+    tab === "geral" || tab === "categorias"
+      ? await db.product.findMany({
+          select: { category: true, active: true, original: true, price: true },
+        })
+      : [];
   const n = Math.min(10000, Math.max(1, parseInt(page || "1") || 1));
   const orders =
     tab === "pedidos"
@@ -141,7 +152,7 @@ export default async function Admin({
       : [];
   return (
     <div className={styles.shell}>
-      <Panel tab={tab} logo={s.logo} />
+      <Panel key={tab} tab={tab} logo={s.logo} />
       <main className={styles.admin}>
         {ok && <p role="status">Alterações salvas.</p>}
         {erro && (
@@ -205,15 +216,65 @@ export default async function Admin({
               <button>Salvar configurações</button>
             </form>
           </section>
+        ) : tab === "geral" ? (
+          <section>
+            <h2>Estoque geral</h2>
+            <div className={styles.row}>
+              Produtos cadastrados<b>{stock.length}</b>
+            </div>
+            <div className={styles.row}>
+              Visíveis na loja<b>{stock.filter((p) => p.active).length}</b>
+            </div>
+            <div className={styles.row}>
+              Ocultos<b>{stock.filter((p) => !p.active).length}</b>
+            </div>
+            <Link className={styles.row} href="/login?tab=produtos">
+              Gerenciar produtos →
+            </Link>
+            <Link className={styles.row} href="/login?tab=categorias">
+              Ver categorias →
+            </Link>
+          </section>
+        ) : tab === "categorias" ? (
+          <section>
+            <h2>Categorias</h2>
+            {Object.entries(categories).map(([id, label]) => (
+              <Link
+                key={id}
+                className={styles.row}
+                href={"/login?tab=produtos&categoria=" + id}
+              >
+                {label}
+                <b>
+                  {
+                    stock.filter((p) =>
+                      id === "promocoes"
+                        ? (p.original ?? 0) > p.price
+                        : p.category === id,
+                    ).length
+                  }{" "}
+                  →
+                </b>
+              </Link>
+            ))}
+          </section>
         ) : tab === "produtos" ? (
           <section>
-            <h2>Produtos</h2>
+            <h2>Produtos{filter && " · " + filter[1]}</h2>
+            {filter && <Link href="/login?tab=produtos">Ver todos</Link>}
             <Editor />
-            {(await db.product.findMany({ orderBy: { rank: "asc" } })).map(
-              (p) => (
-                <Editor key={p.slug} p={p} />
-              ),
-            )}
+            {(
+              await db.product.findMany({
+                where: filter
+                  ? filter[0] === "promocoes"
+                    ? { original: { gt: db.product.fields.price } }
+                    : { category: filter[0] }
+                  : {},
+                orderBy: { rank: "asc" },
+              })
+            ).map((p) => (
+              <Editor key={p.slug} p={p} />
+            ))}
           </section>
         ) : (
           <section>

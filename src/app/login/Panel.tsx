@@ -2,6 +2,10 @@
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import {
+  Boxes,
+  Tags,
+  Ticket,
+  ChartPie,
   LayoutDashboard,
   ShoppingBag,
   Package,
@@ -16,10 +20,15 @@ import { Logo } from "../../Logo";
 import { logout } from "./actions";
 import css from "./Panel.module.scss";
 const pages = [
-  ["dashboard", "Dashboard", LayoutDashboard],
+  ["dashboard", "Painel geral", LayoutDashboard],
   ["pedidos", "Pedidos", ShoppingBag],
-  ["produtos", "Produtos", Package],
+  ["estoque", "Estoque", Boxes],
   ["configuracoes", "Configurações", Settings],
+] as const;
+const inventory = [
+  ["geral", "Geral", ChartPie],
+  ["produtos", "Produtos", Package],
+  ["categorias", "Categorias", Tags],
 ] as const;
 export default function Panel({
   tab,
@@ -28,6 +37,8 @@ export default function Panel({
   tab: string;
   logo: string | null;
 }) {
+  const inStock = inventory.some(([key]) => key === tab);
+  const [expanded, setExpanded] = useState(inStock);
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -39,24 +50,58 @@ export default function Panel({
   const links = (
     <div className={css.links}>
       <div className={css.brand}>
-        <Logo src={logo} />
+        <div className={css.mark}>
+          <Logo src={logo} />
+        </div>
         <button aria-label="Fechar menu" onClick={() => ref.current?.close()}>
           <X />
         </button>
       </div>
       <nav aria-label="Principal">
-        {pages.map(([key, label, Icon]) => (
-          <Link
-            key={key}
-            href={"/login?tab=" + key}
-            aria-current={tab === key ? "page" : undefined}
-            onClick={() => ref.current?.close()}
-          >
-            <Icon size={19} />
-            {label}
-            {tab === key && <ChevronRight size={16} />}
-          </Link>
-        ))}
+        {pages.map(([key, label, Icon]) =>
+          key === "estoque" ? (
+            <div key={key}>
+              <button
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                <Icon size={20} />
+                {label}
+                <ChevronRight size={18} />
+              </button>
+              {expanded && (
+                <div className={css.sub}>
+                  {inventory.map(([id, name, Item]) => (
+                    <Link
+                      key={id}
+                      href={"/login?tab=" + id}
+                      aria-current={tab === id ? "page" : undefined}
+                      onClick={() => ref.current?.close()}
+                    >
+                      <Item size={18} />
+                      {name}
+                    </Link>
+                  ))}
+                  <button disabled>
+                    <Ticket size={18} />
+                    Cupons<small>Em breve</small>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              key={key}
+              href={"/login?tab=" + key}
+              aria-current={tab === key ? "page" : undefined}
+              onClick={() => ref.current?.close()}
+            >
+              <Icon size={19} />
+              {label}
+              {tab === key && <ChevronRight size={16} />}
+            </Link>
+          ),
+        )}
       </nav>
       <Link href="/">
         <Store size={18} />
@@ -97,7 +142,9 @@ export default function Panel({
         </button>
         <div className={css.title}>
           <Logo src={logo} />
-          <strong>{pages.find(([key]) => key === tab)?.[1]}</strong>
+          <strong>
+            {[...pages, ...inventory].find(([key]) => key === tab)?.[1]}
+          </strong>
         </div>
         <Link href="/" aria-label="Ver loja">
           <Store size={20} />

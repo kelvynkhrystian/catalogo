@@ -5,3 +5,4 @@ Rotas /, /categorias, /produtos, /promocoes, /feminino, /masculino, /infantil, /
 [[00 - Dashboard]]
 
 O painel abre no Dashboard com indicadores da loja e pedidos recentes. Abaixo de 1024 px, o menu lateral abre pelo botão no topo. As vendas somam pedidos concluídos. A vitrine e o painel compartilham os créditos KelvynK. Os dois banners de Promoções usam as fotos locais dos pares lilás e marinho.
+No celular o menu ocupa a tela toda. Painel geral abre o resumo. Estoque agrupa Geral, Produtos e Categorias com filtros. Cupons permanece desativado.

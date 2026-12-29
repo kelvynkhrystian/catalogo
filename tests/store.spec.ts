@@ -83,8 +83,20 @@ test("painel privado e aparência", async ({ page }) => {
     .getByLabel("Senha", { exact: true })
     .fill(process.env.ADMIN_PASSWORD!);
   await page.getByText("Entrar").click();
-  await expect(page.getByText("Painel da loja")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Painel da loja" }),
+  ).toBeVisible();
   await page.setViewportSize({ width: 379, height: 729 });
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Estoque" }).click();
+  await page
+    .getByRole("dialog")
+    .screenshot({ path: "test-results/menu.png", animations: "disabled" });
+  await page.getByRole("link", { name: "Categorias", exact: true }).click();
+  await page.getByRole("link", { name: /Promoções/ }).click();
+  await expect(
+    page.getByRole("heading", { name: /Produtos · Promoções/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("link", { name: "Configurações" }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -94,6 +106,8 @@ test("painel privado e aparência", async ({ page }) => {
     await page.getByText("Salvar configurações").click();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
   }
+  await page.getByRole("button", { name: "Estoque" }).click();
+  await expect(page.getByRole("button", { name: /Cupons/ })).toBeDisabled();
   await page.getByRole("link", { name: "Produtos", exact: true }).click();
   await expect(page.getByText("+ Novo produto")).toBeVisible();
   await page.getByRole("button", { name: "Sair" }).click();
@@ -109,6 +123,8 @@ test("upload e publicação de produto temporário", async ({ page }) => {
       .getByLabel("Senha", { exact: true })
       .fill(process.env.ADMIN_PASSWORD!);
     await page.getByText("Entrar").click();
+    await page.getByRole("button", { name: "Estoque" }).click();
+    await expect(page.getByRole("button", { name: /Cupons/ })).toBeDisabled();
     await page.getByRole("link", { name: "Produtos", exact: true }).click();
     await page.getByText("+ Novo produto").click();
     const editor = page.locator("details").first();

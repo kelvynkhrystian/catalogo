@@ -81,33 +81,120 @@
     justify-content: center;
   }
 }
+
+.drawer {
+  width: 100vw;
+  max-width: none;
+  border: 0;
+}
 .brand {
-  background: var(--red);
-  border-radius: 14px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 64px;
-  padding: 8px;
-  color: white;
+  justify-content: space-between;
+  padding: 10px 4px;
+  min-height: 60px;
+  button {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    background: #f5f5f5;
+  }
+}
+.mark {
+  width: min(76%, 248px);
+  background: var(--red);
   :global(.logo) {
     display: block;
     background: center/contain no-repeat;
     mix-blend-mode: screen;
-    filter: grayscale(1) contrast(2);
-    width: 86%;
+    filter: grayscale(1) contrast(2) invert(1);
   }
   :global(.custom) {
+    background-color: white;
     aspect-ratio: 5/1;
-    filter: none;
     mix-blend-mode: normal;
+    filter: brightness(0) saturate(100%) invert(13%) sepia(97%) saturate(7150%)
+      hue-rotate(358deg);
   }
-  button {
-    padding: 9px;
-    width: auto;
-    &:hover {
-      background: #ffffff20;
+  &:has(:global(.custom)) {
+    background: white;
+    :global(.custom) {
+      background-color: transparent;
     }
+  }
+}
+.side .mark {
+  width: 96%;
+}
+.links nav {
+  gap: 9px;
+  a,
+  button {
+    background: #f5f5f5;
+    min-height: 48px;
+  }
+  a:not([aria-current]):hover,
+  button:enabled:hover {
+    background: #ebebeb;
+  }
+  a[aria-current] {
+    background: linear-gradient(
+      125deg,
+      var(--red),
+      color-mix(in srgb, var(--red), black 16%)
+    );
+  }
+  button[aria-expanded] svg:last-child {
+    margin-left: auto;
+    transition: transform 0.2s;
+  }
+  button[aria-expanded="true"] svg:last-child {
+    transform: rotate(90deg);
+  }
+  button:disabled {
+    opacity: 1;
+    color: #757575;
+    cursor: not-allowed;
+    transform: none;
+  }
+  small {
+    margin-left: auto;
+    font-size: 11px;
+    background: #e6e6e6;
+    color: #555;
+    border-radius: 8px;
+    padding: 3px 6px;
+  }
+}
+.sub {
+  display: grid;
+  gap: 6px;
+  margin: 7px 0 0 12px;
+  padding-left: 10px;
+  border-left: 2px solid #eee;
+  a,
+  button {
+    font-size: 14px;
+    min-height: 42px;
+    padding: 9px;
+    gap: 8px;
+  }
+}
+.drawer .links {
+  padding: 18px 20px max(18px, env(safe-area-inset-bottom));
+  nav {
+    margin-top: 4px;
+    padding-bottom: 12px;
+  }
+  nav > a,
+  nav > div > button {
+    font-size: 17px;
+    min-height: 52px;
+  }
+  .sub a,
+  .sub button {
+    font-size: 15px;
+    padding-inline: 14px;
   }
 }
 .top {
