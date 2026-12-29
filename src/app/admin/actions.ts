@@ -108,7 +108,6 @@ export async function settings(f: FormData) {
       data: {
         ...v.data,
         logo: await upload(f, "logo"),
-        loading: await upload(f, "loading"),
         favicon: await upload(f, "favicon"),
         footer: await upload(f, "footer"),
       },

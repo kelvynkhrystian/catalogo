@@ -60,10 +60,16 @@ const photos = [
   "slim-rosa.jpg",
 ];
 export function Photo({ p }: { p: Pick<P, "image" | "photo" | "color"> }) {
+  const src = p.image || "/pares/" + photos[p.photo];
+  const [loaded, setLoaded] = useState("");
   return (
-    <span className="photo">
+    <span className="photo" aria-busy={loaded !== src}>
       <Image
-        src={p.image || "/pares/" + photos[p.photo]}
+        key={src}
+        src={src}
+        loading="lazy"
+        onLoad={() => setLoaded(src)}
+        onError={() => setLoaded(src)}
         alt={p.color}
         fill
         sizes="(max-width: 649px) 42vw, 300px"

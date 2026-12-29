@@ -21,7 +21,6 @@ export default async function Layout({ children }: { children: ReactNode }) {
         {
           "--red": s.primaryColor,
           "--bg": s.background,
-          "--loading": 'url("' + (s.loading || s.logo || "/sacola.svg") + '")',
         } as CSSProperties
       }
     >

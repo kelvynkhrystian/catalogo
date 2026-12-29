@@ -25,6 +25,7 @@
       box-shadow: none;
     }
     @media (max-width: 899px) {
+      width: 100%;
       :global(.hero) {
         margin-inline: -8px;
         border-radius: clamp(21px, 6vw, 34px);
@@ -265,10 +266,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    padding: clamp(10px, 2.8vw, 14px) clamp(4px, 1.3vw, 12px);
+    gap: 6px;
     font-size: clamp(11px, 3.1vw, 18px);
     font-weight: 950;
-    aspect-ratio: 1.14;
+    aspect-ratio: 0.94;
   }
   :global(.cats) a:first-child,
   :global(.cta),
@@ -294,6 +296,28 @@
     aspect-ratio: 1 !important;
   }
   :global(.photo) {
+    img {
+      transition: opacity 0.24s ease;
+    }
+    &[aria-busy="true"] {
+      img {
+        opacity: 0;
+      }
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 3%;
+        border-radius: 14%;
+        background: linear-gradient(
+            105deg,
+            #efeff1 30%,
+            #fafafa 48%,
+            #efeff1 66%
+          )
+          100% 0/240% 100%;
+        animation: shimmer 1.45s linear infinite;
+      }
+    }
     display: block;
     aspect-ratio: 1;
     position: relative;
@@ -587,7 +611,7 @@
     }
     :global(.top) :global(.cats) :global(.photo),
     :global(.top) :global(.cats) svg {
-      height: clamp(72px, 8vw, 112px);
+      height: clamp(60px, 7vw, 94px);
     }
     :global(.promo) {
       max-width: 750px;
@@ -606,5 +630,11 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -80% 0;
   }
 }

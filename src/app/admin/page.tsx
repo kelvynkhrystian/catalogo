@@ -225,36 +225,27 @@ export default async function Admin({
               Use PNG, JPG ou WebP de até 2 MB. Para a marca, prefira PNG
               transparente.
             </p>
-            {(["logo", "loading", "favicon", "footer"] as const).map(
-              (key, i) => (
-                <div key={key}>
-                  <label>
-                    {
-                      [
-                        "Logo do cabeçalho",
-                        "Logo de carregamento",
-                        "Favicon",
-                        "Logo do rodapé",
-                      ][i]
-                    }
-                    <input
-                      type="file"
-                      name={key}
-                      accept="image/png,image/jpeg,image/webp"
-                    />
-                  </label>
-                  {s[key] && (
-                    <p>
-                      <a href={s[key]!} target="_blank">
-                        Ver imagem
-                      </a>{" "}
-                      <input type="checkbox" id={key} name={"reset" + key} />
-                      <label htmlFor={key}>Restaurar padrão</label>
-                    </p>
-                  )}
-                </div>
-              ),
-            )}
+            {(["logo", "favicon", "footer"] as const).map((key, i) => (
+              <div key={key}>
+                <label>
+                  {["Logo do cabeçalho", "Favicon", "Logo do rodapé"][i]}
+                  <input
+                    type="file"
+                    name={key}
+                    accept="image/png,image/jpeg,image/webp"
+                  />
+                </label>
+                {s[key] && (
+                  <p>
+                    <a href={s[key]!} target="_blank">
+                      Ver imagem
+                    </a>{" "}
+                    <input type="checkbox" id={key} name={"reset" + key} />
+                    <label htmlFor={key}>Restaurar padrão</label>
+                  </p>
+                )}
+              </div>
+            ))}
             <button>Salvar configurações</button>
           </form>
         </section>

@@ -19,6 +19,8 @@ for (const width of [390, 768, 1280]) {
     await expect
       .poll(() => photo.evaluate((el) => (el as HTMLImageElement).naturalWidth))
       .toBeGreaterThan(0);
+    await expect(photo).toHaveAttribute("loading", "lazy");
+    await expect(photo.locator("..")).toHaveAttribute("aria-busy", "false");
     await expect(photo).toHaveCSS("object-fit", "contain");
     await page.getByLabel("Banner 2").click();
     await expect(page.getByText("Preços especiais")).toBeVisible();
@@ -80,7 +82,7 @@ test("painel privado e aparência", async ({ page }) => {
   await page.getByLabel("Senha").fill(process.env.ADMIN_PASSWORD!);
   await page.getByText("Entrar").click();
   await page.getByText("Configurações").click();
-  await expect(page.locator("input[type=file]")).toHaveCount(4);
+  await expect(page.locator("input[type=file]")).toHaveCount(3);
   await expect(page.locator("input[type=color]")).toHaveCount(2);
   if (process.env.E2E_WRITE) {
     await page.getByText("Salvar configurações").click();
