@@ -43,10 +43,10 @@ export function Access({ email }: { email?: string }) {
           <label>
             Nova senha
             <input
-              placeholder="Use de 12 a 128 caracteres"
+              placeholder="Use de 6 a 128 caracteres"
               name="password"
               type="password"
-              minLength={12}
+              minLength={6}
               maxLength={128}
               required
               autoComplete="new-password"
@@ -57,13 +57,15 @@ export function Access({ email }: { email?: string }) {
             <input
               placeholder="Repita a nova senha"
               name="confirm"
+              minLength={6}
+              maxLength={128}
               type="password"
               required
               autoComplete="new-password"
             />
           </label>
           <p>
-            Use de 12 a 128 caracteres. Alterar a senha ou o e-mail encerra
+            Use de 6 a 128 caracteres. Alterar a senha ou o e-mail encerra
             todas as sessões.
           </p>
           <Submit>Salvar senha</Submit>

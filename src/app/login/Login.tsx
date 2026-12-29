@@ -58,7 +58,7 @@ export default function Login({
           </h1>
           <p>
             {reset
-              ? "Use a chave de recuperação da loja. A senha deve ter de 12 a 128 caracteres e ser diferente da chave."
+              ? "Use a chave de recuperação da loja. A senha deve ter de 6 a 128 caracteres e ser diferente da chave."
               : saved
                 ? "Acesso atualizado. Entre com seus novos dados."
                 : "Entre para gerenciar a loja."}
@@ -103,7 +103,7 @@ export default function Login({
               name="password"
               required
               type={visible ? "text" : "password"}
-              minLength={reset ? 12 : undefined}
+              minLength={reset ? 6 : undefined}
               maxLength={128}
               autoComplete={reset ? "new-password" : "current-password"}
               placeholder="Digite sua senha"
@@ -126,7 +126,7 @@ export default function Login({
                   id="confirm"
                   name="confirm"
                   type={showConfirm ? "text" : "password"}
-                  minLength={12}
+                  minLength={6}
                   maxLength={128}
                   required
                   autoComplete="new-password"

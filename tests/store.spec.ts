@@ -99,7 +99,10 @@ test("sacola, revisão, pedido, link e download", async ({ page }) => {
 });
 test("primeiro acesso e recuperação", async ({ page }) => {
   test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
-  for (const password of [crypto.randomUUID(), process.env.E2E_PASSWORD!]) {
+  for (const password of [
+    crypto.randomUUID().slice(0, 6),
+    process.env.E2E_PASSWORD!,
+  ]) {
     await page.goto("/login?recover=1");
     if (await page.getByText("Primeiro acesso").count()) {
       await page
@@ -114,6 +117,7 @@ test("primeiro acesso e recuperação", async ({ page }) => {
     await page
       .getByLabel("Chave de recuperação")
       .fill(process.env.ADMIN_PASSWORD!);
+    await expect(page.locator("#password")).toHaveAttribute("minlength", "6");
     await page.getByLabel("Nova senha", { exact: true }).fill(password);
     await page.getByLabel("Confirme a senha").fill(password);
     await page.getByRole("button", { name: "Salvar acesso" }).click();

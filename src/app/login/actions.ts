@@ -44,7 +44,7 @@ function emailOf(form: FormData) {
 }
 function newPassword(form: FormData) {
   const password = String(form.get("password") ?? "");
-  return password.length >= 12 &&
+  return password.length >= 6 &&
     password.length <= 128 &&
     password === form.get("confirm") &&
     password !== process.env.ADMIN_PASSWORD
