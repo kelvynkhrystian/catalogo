@@ -388,11 +388,38 @@ function Grid({
     </>
   );
 }
-function Detail({ p, items }: { p: P; items: P[] }) {
+function Detail({ p: initial, items }: { p: P; items: P[] }) {
+  const [p, select] = useState(initial);
+  const [previous, setPrevious] = useState<P | null>(null);
+  function changeColor(item: P) {
+    if (item.slug === p.slug) return;
+    setPrevious(
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? null : p,
+    );
+    select(item);
+    window.history.replaceState(null, "", "/produto/" + item.slug);
+  }
   return (
     <section className="detail">
       <div className="mainPhoto">
-        <Photo p={p} />
+        <div
+          className={styles.turn}
+          key={p.slug}
+          data-flip={!!previous}
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget.lastElementChild)
+              setPrevious(null);
+          }}
+        >
+          {previous && (
+            <div aria-hidden="true">
+              <Photo p={previous} />
+            </div>
+          )}
+          <div key="current">
+            <Photo p={p} />
+          </div>
+        </div>
       </div>
       <div>
         <small>Código {p.slug.toUpperCase()}</small>
@@ -406,17 +433,18 @@ function Detail({ p, items }: { p: P; items: P[] }) {
           {items
             .filter((i) => i.model === p.model)
             .map((i) => (
-              <Link
+              <button
+                type="button"
                 key={i.slug}
-                href={"/produto/" + i.slug}
+                onClick={() => changeColor(i)}
                 aria-current={i.slug === p.slug}
                 title={i.color}
               >
                 <Photo p={i} />
-              </Link>
+              </button>
             ))}
         </div>
-        <Choices p={p} />
+        <Choices key={p.slug} p={p} />
       </div>
     </section>
   );

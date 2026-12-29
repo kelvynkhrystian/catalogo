@@ -856,3 +856,32 @@
     margin-top: -2%;
   }
 }
+.turn {
+  display: grid;
+  perspective: 1000px;
+  > div {
+    grid-area: 1/1;
+    min-width: 0;
+    backface-visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-flip="true"] {
+      > div:first-child {
+        animation: turnOut 0.2s ease-in both;
+      }
+      > div:last-child {
+        animation: turnIn 0.25s 0.2s ease-out both;
+      }
+    }
+  }
+}
+@keyframes turnOut {
+  to {
+    transform: rotateY(-90deg);
+  }
+}
+@keyframes turnIn {
+  from {
+    transform: rotateY(90deg);
+  }
+}

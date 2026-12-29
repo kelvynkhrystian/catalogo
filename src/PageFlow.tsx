@@ -14,7 +14,7 @@ const current = () =>
     (el) => el.offsetWidth,
   );
 const targets =
-  ".grid article,.hero,.benefits>div,.cats>a,.filters>*,.heading,.detail>*,.panel>*,.promo,main>h1,main>button,main>section,main>form,main>div>article,main>div>section";
+  ".grid article,.hero,.benefits>div,.cats>a,.filters>*,.heading,.detail>*,.panel>*,.promo,main>h1,main>button,main>section:not(.panel,.detail):not(:has(details)),main>section>details,main>form>section,main>div>article,main>div>section,main>div:has(>strong):not(.heading),.empty";
 function parts(main: HTMLElement) {
   return Array.from(main.querySelectorAll<HTMLElement>(targets))
     .filter((el) => {
@@ -27,6 +27,11 @@ function parts(main: HTMLElement) {
         r.right > 0
       );
     })
+    .sort((a, b) => {
+      const first = a.getBoundingClientRect(),
+        second = b.getBoundingClientRect();
+      return first.top - second.top || first.left - second.left;
+    })
     .slice(0, 32);
 }
 
@@ -37,7 +42,13 @@ class Flow extends Component<Props> {
     this.position = index();
   }
   getSnapshotBeforeUpdate(prev: Props): Snapshot | null {
-    if (prev.path === this.props.path || reduced()) return null;
+    if (
+      prev.path === this.props.path ||
+      (prev.path.startsWith("/produto/") &&
+        this.props.path.startsWith("/produto/")) ||
+      reduced()
+    )
+      return null;
     this.cleanup?.();
     const source = current();
     if (!source?.parentElement || source.querySelector("input[type=password]"))
@@ -105,7 +116,10 @@ class Flow extends Component<Props> {
         {
           x: -distance * 0.12,
           duration: 0.32,
-          stagger: { amount: 0.1, from: back ? "end" : "start" },
+          stagger: {
+            each: Math.min(0.035, 0.16 / leaving.length),
+            from: "start",
+          },
           ease: "power2.in",
         },
         0,
@@ -119,12 +133,17 @@ class Flow extends Component<Props> {
       timeline.from(
         arriving,
         {
-          x: distance * 0.17,
+          x: distance * 0.24,
+          y: -12,
+          opacity: 0,
           duration: 0.46,
-          stagger: { amount: 0.12, from: back ? "end" : "start" },
+          stagger: {
+            each: Math.min(0.072, 0.42 / Math.max(1, arriving.length - 1)),
+            from: "start",
+          },
           ease: "power2.out",
         },
-        0.2,
+        0.27,
       );
     timeline.eventCallback("onComplete", cleanup);
   }

@@ -259,6 +259,7 @@ test("quantidade e edição ficam na sacola", async ({ page }) => {
 test("fluxo lateral de ida e volta", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
+  await expect(page.locator(".hero")).toHaveAttribute("aria-busy", "false");
   const link = page.locator(".cats a").first();
   await link.click();
   const layer = page.locator("[data-flow=outgoing]");
@@ -269,4 +270,38 @@ test("fluxo lateral de ida e volta", async ({ page }) => {
   await expect(layer).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("footer").getByLabel("WhatsApp")).toBeVisible();
+});
+
+test("cor vira apenas a foto e mantém a página", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 391, height: 729 });
+  await page.goto("/produto/top-amarelo");
+  const photo = page.locator(".mainPhoto");
+  await expect(photo.locator("img")).toBeVisible();
+  const before = await page.evaluate(() => ({
+    y: scrollY,
+    length: history.length,
+  }));
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (
+      r.method() === "GET" &&
+      new URL(r.url()).pathname.startsWith("/produto/")
+    )
+      requests.push(r.url());
+  });
+  await page.getByTitle("Vermelho", { exact: true }).click();
+  await expect(photo.locator("[data-flip=true]")).toBeVisible();
+  await expect(page.locator("[data-flow=outgoing]")).toHaveCount(0);
+  await expect(page.locator("h1")).toContainText("Vermelho");
+  await expect(photo.locator("img")).toHaveCount(1);
+  await expect(photo.locator("img")).toHaveAttribute("alt", "Vermelho");
+  expect(
+    await page.evaluate(() => ({ y: scrollY, length: history.length })),
+  ).toEqual(before);
+  expect(requests).toEqual([]);
+  await page.getByRole("button", { name: "39/40" }).click();
+  await page.getByRole("button", { name: "Comprar" }).click();
+  await page.getByText("Ver sacola").click();
+  await expect(page.locator("main")).toContainText("Vermelho");
 });
