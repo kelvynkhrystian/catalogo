@@ -2,24 +2,19 @@
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 24px 16px;
-  background:
-    radial-gradient(
-      ellipse at top,
-      color-mix(in srgb, var(--red) 9%, transparent),
-      transparent 68%
-    ),
-    var(--bg);
+  background: var(--red);
   section {
-    width: min(100%, 420px);
-    border-radius: 28px;
-    overflow: hidden;
-    background: white;
-    box-shadow: 0 18px 65px #10243d17;
+    width: min(100%, 460px);
+    display: flex;
+    flex-direction: column;
+    @media (max-width: 480px) {
+      min-height: 100svh;
+      width: 100%;
+    }
   }
   header {
     background: var(--red);
-    height: 136px;
+    height: clamp(112px, 18svh, 160px);
     position: relative;
     overflow: hidden;
     display: grid;
@@ -49,7 +44,13 @@
     position: relative;
   }
   form {
-    padding: 30px clamp(22px, 7vw, 38px);
+    background: white;
+    flex: 1;
+    border-radius: 30px;
+    padding: 26px clamp(22px, 6vw, 38px);
+    @media (max-width: 480px) {
+      border-radius: 30px 30px 0 0;
+    }
   }
   h1 {
     font-size: clamp(23px, 6vw, 28px);
@@ -61,7 +62,7 @@
   }
   label {
     display: block;
-    margin: 26px 0 8px;
+    margin: 20px 0 8px;
     font-weight: 850;
     font-size: 15px;
   }
@@ -80,7 +81,7 @@
   }
   a {
     width: fit-content;
-    margin: 18px auto 0;
+    margin: 12px auto 0;
     font-size: 15px;
     min-height: 36px;
   }
