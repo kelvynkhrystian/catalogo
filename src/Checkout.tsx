@@ -1,4 +1,5 @@
 "use client";
+import { useBusy } from "./useBusy";
 import { Logo } from "./Logo";
 import { remaining } from "./inventory";
 import Link from "next/link";
@@ -25,7 +26,8 @@ export default function Checkout({
   const { items, clear } = useBag();
   const [review, set] = useState<Contact>(),
     [link, done] = useState(""),
-    [busy, wait] = useState(false);
+    [busy, wait] = useBusy();
+  const [downloading, setDownloading] = useBusy();
   const [orderId, setId] = useState(""),
     receipt = useRef<HTMLDivElement>(null);
   const {
@@ -134,6 +136,8 @@ export default function Checkout({
   }
 
   async function download() {
+    if (downloading) return;
+    setDownloading(true);
     try {
       const { toPng } = await import("html-to-image");
       const a = document.createElement("a");
@@ -147,6 +151,8 @@ export default function Checkout({
       toast.error(
         "Não foi possível baixar a imagem. Use a impressão do navegador.",
       );
+    } finally {
+      setDownloading(false);
     }
   }
   return (
@@ -203,13 +209,22 @@ export default function Checkout({
                 Envie a imagem na conversa com a loja. O botão do WhatsApp abre
                 a mensagem preenchida.
               </p>
-              <button onClick={download}>
+              <button
+                aria-busy={downloading}
+                disabled={downloading}
+                onClick={download}
+              >
                 <Download /> Baixar imagem do pedido
               </button>
             </>
           ) : (
             <>
-              <button className="cta" disabled={busy} onClick={submit}>
+              <button
+                className="cta"
+                aria-busy={busy}
+                disabled={busy}
+                onClick={submit}
+              >
                 {busy ? "Registrando…" : "Registrar pedido"}
               </button>
               <button disabled={busy} onClick={() => set(undefined)}>

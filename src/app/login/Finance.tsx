@@ -1,3 +1,4 @@
+import Submit from "./Submit";
 import { db } from "../../db";
 import { expense } from "./actions";
 import { range } from "../../finance";
@@ -55,7 +56,7 @@ export default async function Finance() {
               placeholder="0,00"
             />
           </label>
-          <button>Salvar despesa</button>
+          <Submit>Salvar despesa</Submit>
         </form>
       </section>
     </div>

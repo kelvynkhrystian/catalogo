@@ -18,7 +18,7 @@ import styles from "./login.module.scss";
 function Submit({ reset }: { reset: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button className={styles.submit} disabled={pending}>
+    <button className={styles.submit} aria-busy={pending} disabled={pending}>
       {pending ? "Aguarde…" : reset ? "Salvar acesso" : "Entrar"}{" "}
       <ArrowRight size={20} />
     </button>

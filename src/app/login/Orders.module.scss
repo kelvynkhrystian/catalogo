@@ -3,8 +3,8 @@ div.orders {
   gap: 14px;
   details {
     background: white;
-    border: 1px solid #e4e6ec;
-    box-shadow: 0 3px 10px #10243d08;
+    border: var(--card-border);
+    box-shadow: var(--card-shadow);
     border-radius: 18px;
     scroll-margin-top: 84px;
     color: #10243d;

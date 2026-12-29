@@ -1,5 +1,6 @@
 :root {
-  --sand: linear-gradient(#ffffff59, #ffffff59), #faefdf url("/areia.png") center top / max(100%, 640px) auto repeat-y;
+  --card-border: 1px solid #d6dce4;
+  --card-shadow: 0 4px 10px #10243d17, 0 1px 3px #10243d10;
 }
 * {
   box-sizing: border-box;
@@ -77,5 +78,47 @@ label {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+:is(button, a[download])[aria-busy="true"] {
+  cursor: progress;
+  opacity: 1;
+  > svg,
+  &:not(:has(> svg))::before {
+    background: currentColor;
+    mask:
+      radial-gradient(
+        closest-side,
+        transparent 66%,
+        black 70% 96%,
+        transparent 100%
+      ),
+      conic-gradient(transparent 60deg, black 65deg);
+    mask-composite: intersect;
+    animation: actionSpin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  > svg > * {
+    visibility: hidden;
+  }
+  &:not(:has(> svg))::before {
+    content: "";
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    vertical-align: -0.18em;
+    margin-right: 0.45em;
+  }
+}
+@keyframes actionSpin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(button:enabled, a[download], a.cta):active {
+    scale: 0.97;
+    transition: scale 0.1s;
   }
 }

@@ -1,4 +1,6 @@
 "use client";
+import { useBusy } from "../../useBusy";
+import DownloadLink from "./DownloadLink";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Upload } from "lucide-react";
@@ -19,7 +21,7 @@ type Preview = {
 export default function Backup({ children }: { children: React.ReactNode }) {
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<Preview>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useBusy();
   const [message, setMessage] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
@@ -76,9 +78,9 @@ export default function Backup({ children }: { children: React.ReactNode }) {
           O arquivo JSON contém dados de clientes e da loja. Guarde em local
           protegido.
         </p>
-        <a className={styles.download} href="/login/backup" download>
+        <DownloadLink className={styles.download} href="/login/backup">
           Baixar backup
-        </a>
+        </DownloadLink>
       </section>
       <section>
         <h2>
@@ -139,7 +141,7 @@ export default function Backup({ children }: { children: React.ReactNode }) {
               />
             </label>
             <button
-              disabled={busy || !password}
+              aria-busy={busy} disabled={busy || !password}
               onClick={() => send(file, true)}
             >
               Confirmar importação

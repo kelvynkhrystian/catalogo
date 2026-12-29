@@ -1,4 +1,7 @@
 "use client";
+import { useBusy } from "../../useBusy";
+import DownloadLink from "./DownloadLink";
+import Submit from "./Submit";
 import type { Purchase } from "@prisma/client";
 import { useEffect, useState } from "react";
 import {
@@ -176,7 +179,7 @@ function Card({
   store: string;
   automatic: boolean;
 }) {
-  const [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useBusy(),
     [result, setResult] = useState("");
   const code = o.id.slice(0, 8).toUpperCase(),
     url = "/login/pedido?id=" + o.id;
@@ -283,17 +286,17 @@ function Card({
               ))}
             </select>
           </label>
-          <button>Atualizar pedido</button>
+          <Submit>Atualizar pedido</Submit>
         </form>
-        <a href={url} download>
+        <DownloadLink href={url}>
           <Download size={18} />
           Baixar PDF do pedido
-        </a>
+        </DownloadLink>
         {o.simulated ? (
           <p>Simulação local. Envio e baixa de estoque desativados.</p>
         ) : o.status === "Confirmado" ? (
           automatic ? (
-            <button onClick={send} disabled={busy}>
+            <button onClick={send} aria-busy={busy} disabled={busy}>
               {busy ? "Enviando…" : "Enviar confirmação e PDF pelo WhatsApp"}
             </button>
           ) : (

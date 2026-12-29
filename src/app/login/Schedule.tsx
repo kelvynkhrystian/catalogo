@@ -1,9 +1,29 @@
+import DownloadLink from "./DownloadLink";
+import Submit from "./Submit";
 import { db } from "../../db";
 import { afterDays } from "../../autoBackup";
 import { authorized } from "./actions";
 import { redirect } from "next/navigation";
-import { History, Download } from "lucide-react";
+import { History, Download, Trash2 } from "lucide-react";
 import styles from "./admin.module.scss";
+async function removeCopy(id: number) {
+  "use server";
+  if (!(await authorized())) redirect("/login");
+  const removed = await db.$transaction(async (tx) => {
+    const copy = await tx.snapshot.findUnique({ where: { id } });
+    if (!copy) return false;
+    const { count } = await tx.snapshot.deleteMany({ where: { id } });
+    if (!count) return false;
+    await tx.activity.create({
+      data: {
+        title: "Backup automático excluído",
+        detail: "Cópia #" + id + " de " + date(copy.created),
+      },
+    });
+    return true;
+  });
+  redirect("/login?tab=backup&" + (removed ? "ok=1" : "erro=1"));
+}
 async function save(form: FormData) {
   "use server";
   if (!(await authorized())) redirect("/login");
@@ -84,7 +104,7 @@ export default async function Schedule() {
                 " (Boa Vista)."
               : "Agenda pausada."}
           </p>
-          <button>Salvar agendamento</button>
+          <Submit>Salvar agendamento</Submit>
         </form>
         <p>
           As novas cópias incluem catálogo, fotos, pedidos, despesas,
@@ -96,18 +116,30 @@ export default async function Schedule() {
         <h2>Cópias automáticas</h2>
         {copies.length === 0 && <p>Nenhuma cópia criada.</p>}
         {copies.map((c) => (
-          <a
-            className={styles.backupLink}
-            key={c.id}
-            href={"/login/backup?id=" + c.id}
-            download
-          >
-            <Download size={22} />
-            <span>
-              {date(c.created)}
-              <small>{c.products} produtos</small>
-            </span>
-          </a>
+          <div className={styles.copyRow} key={c.id}>
+            <DownloadLink
+              className={styles.backupLink}
+              href={"/login/backup?id=" + c.id}
+            >
+              <Download size={22} />
+              <span>
+                {date(c.created)}
+                <small>{c.products} produtos</small>
+              </span>
+            </DownloadLink>
+            <form action={removeCopy.bind(null, c.id)}>
+              <Submit
+                confirmation={
+                  "Excluir permanentemente a cópia de " +
+                  date(c.created) +
+                  "? Os dados da loja serão mantidos."
+                }
+                aria-label={"Excluir cópia de " + date(c.created)}
+              >
+                <Trash2 size={19} />
+              </Submit>
+            </form>
+          </div>
         ))}
       </section>
     </>

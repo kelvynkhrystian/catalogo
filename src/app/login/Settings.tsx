@@ -1,3 +1,4 @@
+import Submit from "./Submit";
 import { Headset, Globe, KeyRound, Mail, Info as InfoIcon } from "lucide-react";
 import Link from "next/link";
 import { changeAccess } from "./actions";
@@ -29,7 +30,7 @@ export function Access({ email }: { email?: string }) {
             />
           </label>
           <Current />
-          <button>Salvar e-mail</button>
+          <Submit>Salvar e-mail</Submit>
         </form>
       </section>
       <section>
@@ -65,7 +66,7 @@ export function Access({ email }: { email?: string }) {
             Use de 12 a 128 caracteres. Alterar a senha ou o e-mail encerra
             todas as sessões.
           </p>
-          <button>Salvar senha</button>
+          <Submit>Salvar senha</Submit>
         </form>
         <Link href="/login?recover=1">Redefinir com chave de recuperação</Link>
       </section>
