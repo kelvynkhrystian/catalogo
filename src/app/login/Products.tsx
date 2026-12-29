@@ -1,7 +1,7 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import type { Product } from "@prisma/client";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -268,19 +268,48 @@ const normalize = (value: string) =>
 type Mode = "Apagar produto" | "Ver produto";
 export default function Products({
   categories,
-  edit,
-  variant,
+
   items,
   category,
   initialVisibility,
 }: {
   categories: Record<string, string>;
-  edit?: string;
-  variant?: string;
+
   items: Product[];
   category: string;
   initialVisibility: string;
 }) {
+  const params = useSearchParams();
+  const edit = params.get("editar"),
+    variant = params.get("cor");
+  const sheet = useRef<HTMLElement>(null);
+  const key = variant ? "nova:" + variant : edit;
+  const last = useRef(key);
+  useLayoutEffect(() => {
+    const previous = last.current;
+    last.current = key;
+    if (
+      !previous ||
+      !key ||
+      previous === key ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const animation = sheet.current?.animate(
+      [
+        { opacity: 0, transform: "translateX(20px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 260, easing: "cubic-bezier(.2,.75,.25,1)" },
+    );
+    return () => animation?.cancel();
+  }, [key]);
+  function selectSheet(href: string) {
+    return (event: { preventDefault: () => void }) => {
+      event.preventDefault();
+      window.history.replaceState(null, "", href);
+    };
+  }
   const [q, search] = useState("");
   const [group, setGroup] = useState(category);
   const [visibility, setVisibility] = useState(initialVisibility);
@@ -349,19 +378,27 @@ export default function Products({
                 <Link
                   key={i.slug}
                   href={"/login?tab=produtos&editar=" + i.slug}
+                  prefetch={false}
+                  onNavigate={selectSheet(
+                    "/login?tab=produtos&editar=" + i.slug,
+                  )}
                   aria-current={i.slug === edit ? "page" : undefined}
                 >
                   {i.color}
                 </Link>
               ))}
-            <Link href={"/login?tab=produtos&cor=" + base.slug}>
+            <Link
+              prefetch={false}
+              onNavigate={selectSheet("/login?tab=produtos&cor=" + base.slug)}
+              href={"/login?tab=produtos&cor=" + base.slug}
+            >
               + Nova cor
             </Link>
           </nav>
         )}
-        <section>
+        <section ref={sheet}>
           <Editor
-            key={variant ? "new" + variant : edit}
+            key={key}
             base={base}
             p={variant ? undefined : base}
             categories={categories}

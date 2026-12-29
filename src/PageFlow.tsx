@@ -184,9 +184,7 @@ export default function PageFlow() {
             "/" +
             (query.get("page") || "1") +
             "/" +
-            (query.get("editar") || "") +
-            "/" +
-            (query.get("cor") || "")
+            (query.get("editar") || query.get("cor") ? "editor" : "")
           : path
       }
     />

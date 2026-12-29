@@ -45,8 +45,7 @@ export default async function Admin({
 }: {
   searchParams: Promise<{
     visibilidade?: string;
-    editar?: string;
-    cor?: string;
+
     periodo?: string;
     recover?: string;
     categoria?: string;
@@ -58,8 +57,7 @@ export default async function Admin({
 }) {
   const {
     visibilidade,
-    editar,
-    cor,
+
     periodo,
     recover,
     categoria,
@@ -291,8 +289,7 @@ export default async function Admin({
         ) : tab === "produtos" ? (
           <Products
             categories={categories}
-            edit={editar}
-            variant={cor}
+
             initialVisibility={
               visibilidade === "active" || visibilidade === "hidden"
                 ? visibilidade

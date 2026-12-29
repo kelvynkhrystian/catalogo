@@ -553,3 +553,26 @@ test("atalhos de estoque, nome e foto de categoria", async ({ page }) => {
   await expect(img).toHaveAttribute("loading", "lazy");
   await expect(img).toHaveAttribute("src", /media/);
 });
+test("ficha da cor troca sem navegar no painel", async ({ page }) => {
+  test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
+  await page.setViewportSize({ width: 391, height: 729 });
+  await page.goto("/login");
+  await page.locator("#email").fill(process.env.E2E_EMAIL!);
+  await page.locator("#password").fill(process.env.E2E_PASSWORD!);
+  await page.getByText("Entrar").click();
+  await expect(page.getByText("Últimos pedidos")).toBeVisible();
+  await page.goto("/login?tab=produtos&editar=top-vermelho");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const title = page.getByRole("heading", { name: "Editar produto" });
+  const before = await title.boundingBox();
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/login") requests.push(r.url());
+  });
+  await page.getByRole("link", { name: "Amarelo", exact: true }).click();
+  await expect(page.locator('input[name="color"]')).toHaveValue("Amarelo");
+  await expect(page.locator('[data-flow="outgoing"]')).toHaveCount(0);
+  expect(await title.boundingBox()).toEqual(before);
+  await expect(page).toHaveURL(/editar=top-amarelo/);
+  expect(requests).toEqual([]);
+});
