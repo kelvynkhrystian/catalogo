@@ -80,3 +80,41 @@ test("painel privado e aparência", async ({ page }) => {
   await page.getByText("Sair").click();
   await expect(page.getByLabel("Senha")).toBeVisible();
 });
+
+test("upload e publicação de produto temporário", async ({ page }) => {
+  test.skip(!process.env.E2E_WRITE, "Somente em desenvolvimento");
+  const code = "teste-" + Date.now();
+  try {
+    await page.goto("/admin");
+    await page.getByLabel("Senha").fill(process.env.ADMIN_PASSWORD!);
+    await page.getByText("Entrar").click();
+    await page.getByText("Produtos", { exact: true }).click();
+    await page.getByText("+ Novo produto").click();
+    const editor = page.locator("details").first();
+    for (const [k, v] of Object.entries({
+      slug: code,
+      model: "Teste de foto",
+      color: "Azul",
+      price: "38,90",
+      sizes: "39/40",
+      description: "Produto temporário",
+    }))
+      await editor.locator("[name=" + k + "]").fill(v);
+    await editor.locator("[type=file]").setInputFiles("public/referencia.png");
+    await editor.getByText("Salvar produto").click();
+    await expect(page.getByText("Alterações salvas.")).toBeVisible();
+    const p = await db.product.findUniqueOrThrow({ where: { slug: code } });
+    expect(p.price).toBe(3890);
+    expect((await page.request.get(p.image!)).headers()["content-type"]).toBe(
+      "image/webp",
+    );
+    await page.goto("/produto/" + code);
+    await expect(page.locator("h1")).toContainText("Teste de foto");
+  } finally {
+    const p = await db.product.findUnique({ where: { slug: code } });
+    if (p?.image) {
+      await db.product.delete({ where: { slug: code } });
+      await db.asset.delete({ where: { id: p.image.split("/").pop()! } });
+    }
+  }
+});

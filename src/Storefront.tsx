@@ -72,8 +72,53 @@ export function Photo({ p }: { p: Pick<P, "image" | "photo" | "color"> }) {
 }
 function Hero() {
   const [slide, set] = useState(0);
+  const hero = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let stopped = false,
+      dispose = () => {};
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+      ([{ gsap }, { ScrollTrigger }]) => {
+        if (stopped || !hero.current) return;
+        gsap.registerPlugin(ScrollTrigger);
+        const ctx = gsap.context(() => {
+          const scrollTrigger = {
+            trigger: hero.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          };
+          if (slide === 0)
+            gsap.to(".beach", {
+              scale: 1.04,
+              yPercent: 1.7,
+              ease: "none",
+              scrollTrigger,
+            });
+          else {
+            gsap.to(".photo", {
+              yPercent: 6,
+              rotation: 3,
+              ease: "none",
+              scrollTrigger,
+            });
+            gsap.to(".campaign>div", {
+              yPercent: -5,
+              ease: "none",
+              scrollTrigger,
+            });
+          }
+        }, hero);
+        dispose = () => ctx.revert();
+      },
+    );
+    return () => {
+      stopped = true;
+      dispose();
+    };
+  }, [slide]);
   return (
-    <section className="hero" aria-label="Destaques">
+    <section ref={hero} className="hero" aria-label="Destaques">
       <Link
         href={["/produtos", "/promocoes", "/infantil"][slide]}
         key={slide}
@@ -260,20 +305,32 @@ function Modal({ p, close }: { p: P; close: () => void }) {
   useEffect(() => {
     ref.current?.showModal();
   }, []);
+  function dismiss() {
+    const el = ref.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return close();
+    el.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(8px)" }], {
+      duration: 140,
+    }).onfinish = () => el.close();
+  }
   return (
-    <dialog ref={ref} onClose={close} aria-label="Selecionar tamanho">
-      <button
-        className="close"
-        aria-label="Fechar"
-        onClick={() => ref.current?.close()}
-      >
+    <dialog
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
+      ref={ref}
+      onClose={close}
+      aria-label="Selecionar tamanho"
+    >
+      <button className="close" aria-label="Fechar" onClick={dismiss}>
         <X />
       </button>
       <h2>
         {p.model} {p.color}
       </h2>
       <Price p={p} />
-      <Choices p={p} close={close} />
+      <Choices p={p} close={dismiss} />
     </dialog>
   );
 }
@@ -452,19 +509,6 @@ export default function Shop({
               duration: 0.32,
               stagger: 0.045,
               scrollTrigger: { trigger: grid, start: "top 98%", once: true },
-            });
-          const banner = root.current?.querySelector(".hero");
-          if (banner)
-            gsap.to(banner.querySelector("a"), {
-              yPercent: 2,
-              scale: 1.045,
-              ease: "none",
-              scrollTrigger: {
-                trigger: banner,
-                start: "top top",
-                end: "bottom top",
-                scrub: true,
-              },
             });
         }, root);
         cleanup = () => ctx.revert();

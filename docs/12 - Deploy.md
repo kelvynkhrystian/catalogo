@@ -1,0 +1,24 @@
+# Deploy
+
+## Instalação local
+Use Node LTS 22.22.1 ou compatível, npm e Git. Verifique MySQL antes de qualquer instalação. No Windows use `Get-NetTCPConnection -LocalPort 3306` e consulte a versão no XAMPP. Crie bases separadas com utf8mb4 e um usuário com direitos apenas sobre as bases da loja. Atribua senha forte. Se já existir .env, preserve-o.
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+npm ci
+npm run db:deploy
+npm run db:seed
+npm run dev
+```
+Antes de rodar os comandos preencha DATABASE_URL, SHADOW_DATABASE_URL, ADMIN_PASSWORD, STORE_WHATSAPP (55 + DDD + telefone) e APP_URL. Codifique caracteres especiais da senha na URL. A primeira carga inicializa a configuração e exemplos sem sobrescrever registros. Abra http://127.0.0.1:3002. Após a carga edite o telefone em Configurações. Use `npm run format` para padronizar os arquivos.
+
+## Publicação convencional
+Hospedagem Node com npm, processo persistente e MySQL. Configure segredos pelo painel do provedor, APP_URL em HTTPS e PORT. Use uma conta de migração e uma de execução com apenas leitura e escrita dos dados. Não use a base auxiliar em produção. Faça backup. Execute npm ci com dependências de desenvolvimento, npm run db:deploy e npm run build. Na primeira instalação inicialize Store com a carga em ambiente privado e revise ou oculte os exemplos antes de expor o domínio. Inicie com npm run start e configure reinício, proxy HTTPS e limite de envio compatível com 10 MB. Valide /, /admin e um pedido. Reverta o código para o commit anterior se necessário e restaure em nova base se o esquema antigo for incompatível.
+
+## Backup e manutenção
+Com MySQL do XAMPP em execução, use a ferramenta do próprio servidor em uma pasta privada. Não grave senhas na linha de comando.
+```powershell
+C:\xampp\mysql\bin\mysqldump.exe -u USUARIO -p --single-transaction --hex-blob --result-file=C:\Backups\ari.sql ari_catalogo
+```
+Inclui imagens do banco. Guarde também Git, public e segredos separadamente, criptografados. Faça cópia diária com rotação. Teste em base vazia separada abrindo o cliente mysql nessa base e executando `SOURCE C:/Backups/ari.sql`. Confira contagens, fotos e pedidos antes de qualquer troca. Revise espaço, erros, ativos sem referência e atualizações mensalmente.
+
+[[00 - Dashboard]]

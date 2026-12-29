@@ -1,4 +1,5 @@
 "use server";
+import { isDeepStrictEqual } from "node:util";
 import { db, log, store } from "./db";
 import { purchase, quote } from "./shop";
 export async function order(input: unknown) {
@@ -29,7 +30,7 @@ export async function order(input: unknown) {
       saved.phone !== record.phone ||
       saved.address !== record.address ||
       saved.total !== total ||
-      JSON.stringify(saved.rows) !== JSON.stringify(rows)
+      !isDeepStrictEqual(saved.rows, rows)
     )
       return { error: "Pedido já registrado. Confira os dados." };
     log("pedido.registrado");
