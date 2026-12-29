@@ -337,3 +337,6 @@
     }
   }
 }
+
+.brand a.mark, .brand a.mark:hover {display:block;padding:0;cursor:pointer;background:var(--red)}
+.title .refresh {width:100%;padding:0;background:transparent;border:0;cursor:pointer}

@@ -131,9 +131,14 @@ export default function Panel({
   const links = (
     <div className={css.links}>
       <div className={css.brand}>
-        <div className={css.mark}>
+        <Link
+          href="/login?tab=dashboard"
+          aria-label="Ir ao painel geral"
+          onClick={(e) => navigate("/login?tab=dashboard")(e)}
+          className={css.mark}
+        >
           <Logo src={logo} />
-        </div>
+        </Link>
         <button aria-label="Fechar menu" onClick={() => flow(true)}>
           <X />
         </button>
@@ -235,7 +240,13 @@ export default function Panel({
           <Menu size={22} />
         </button>
         <div className={css.title}>
-          <Logo src={logo} />
+          <button
+            className={css.refresh}
+            aria-label="Atualizar página"
+            onClick={() => window.location.reload()}
+          >
+            <Logo src={logo} />
+          </button>
           <h1>
             {tab === "notificacoes" ? "Notificações" : null}
             {
