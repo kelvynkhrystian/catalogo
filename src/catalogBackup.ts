@@ -18,6 +18,7 @@ const schema = z.object({
       bannerFields.and(
         z.object({
           id: z.string().regex(/^[a-z0-9]{1,80}$/),
+          original: z.boolean().default(false),
           rank: z.int().nonnegative(),
           mime: z.enum(["video/mp4", "video/webm", "image/webp"]),
           data: z.string().max(11184812).base64(),

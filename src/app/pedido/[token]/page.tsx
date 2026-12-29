@@ -23,12 +23,10 @@ export default async function PublicOrder({
     db.orderLink.findFirst({
       where: {
         token,
-        expires: { gt: new Date() },
         order: { simulated: false, origin: "loja" },
       },
       select: {
         pictures: true,
-        expires: true,
         order: {
           select: {
             id: true,

@@ -4,7 +4,13 @@ import { db } from "../../db";
 import { afterDays } from "../../autoBackup";
 import { authorized } from "./actions";
 import { redirect } from "next/navigation";
-import { History, Download, Trash2 } from "lucide-react";
+import {
+  History,
+  Download,
+  Trash2,
+  EllipsisVertical,
+  Archive,
+} from "lucide-react";
 import styles from "./admin.module.scss";
 async function removeCopy(id: number) {
   "use server";
@@ -107,7 +113,7 @@ export default async function Schedule() {
           <Submit>Salvar agendamento</Submit>
         </form>
         <p>
-          As novas cópias incluem catálogo, fotos, pedidos, despesas,
+          As novas cópias incluem catálogo, banners, fotos, pedidos, despesas,
           notificações, registros, visitas e agenda. Guarde uma cópia fora do
           servidor.
         </p>
@@ -117,28 +123,37 @@ export default async function Schedule() {
         {copies.length === 0 && <p>Nenhuma cópia criada.</p>}
         {copies.map((c) => (
           <div className={styles.copyRow} key={c.id}>
-            <DownloadLink
-              className={styles.backupLink}
-              href={"/login/backup?id=" + c.id}
-            >
-              <Download size={22} />
+            <div className={styles.backupLink}>
+              <Archive size={22} />
               <span>
                 {date(c.created)}
                 <small>{c.products} produtos</small>
               </span>
-            </DownloadLink>
-            <form action={removeCopy.bind(null, c.id)}>
-              <Submit
-                confirmation={
-                  "Excluir permanentemente a cópia de " +
-                  date(c.created) +
-                  "? Os dados da loja serão mantidos."
-                }
-                aria-label={"Excluir cópia de " + date(c.created)}
-              >
-                <Trash2 size={19} />
-              </Submit>
-            </form>
+            </div>
+            <details name="copies">
+              <summary aria-label={"Opções da cópia de " + date(c.created)}>
+                <EllipsisVertical size={21} />
+              </summary>
+              <div>
+                <DownloadLink href={"/login/backup?id=" + c.id}>
+                  <Download size={18} />
+                  Baixar
+                </DownloadLink>
+                <form action={removeCopy.bind(null, c.id)}>
+                  <Submit
+                    confirmation={
+                      "Excluir permanentemente a cópia de " +
+                      date(c.created) +
+                      "? Os dados da loja serão mantidos."
+                    }
+                    aria-label={"Excluir cópia de " + date(c.created)}
+                  >
+                    <Trash2 size={19} />
+                    Excluir
+                  </Submit>
+                </form>
+              </div>
+            </details>
           </div>
         ))}
       </section>

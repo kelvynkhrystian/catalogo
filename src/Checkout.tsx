@@ -258,7 +258,7 @@ export default function Checkout({
                 {busy ? "Registrando…" : "Registrar pedido"}
               </button>
               <small>
-                O resumo inclui um link com fotos, válido por 7 dias.
+                O resumo inclui um link com fotos, sem prazo de expiração.
               </small>
               <button
                 disabled={busy}

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 const db = new PrismaClient();
@@ -20,6 +21,18 @@ async function seed() {
     update: {},
     create: { whatsapp: process.env.STORE_WHATSAPP || "5598991054292" },
   });
+  const originals = await db.banner.findMany({
+    where: { original: true, mime: "pending" },
+    select: { id: true },
+  });
+  for (const { id } of originals) {
+    if (!/^original[0-4]$/.test(id)) throw Error("Banner original inválido");
+    const data = await readFile("prisma/banners/" + id + ".webp");
+    await db.banner.updateMany({
+      where: { id, mime: "pending" },
+      data: { data: new Uint8Array(data), mime: "image/webp" },
+    });
+  }
   if (process.argv.includes("--store-only")) return;
   for (const [
     rank,

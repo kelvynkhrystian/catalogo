@@ -61,7 +61,7 @@ export async function saveBanner(form: FormData) {
     if (id)
       await tx.banner.update({
         where: { id },
-        data: { ...data, ...media },
+        data: { ...data, ...media, original: media ? false : undefined },
         select: { id: true },
       });
     else if (media) {

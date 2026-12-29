@@ -27,6 +27,16 @@ for (const width of [390, 768, 1280]) {
       await page.mouse.move(12, box.y + 30, { steps: 8 });
       await page.mouse.up();
       await expect(cards.nth(capacity)).toBeInViewport();
+      const dots = page
+        .getByRole("group", { name: "Navegar pelos mais pedidos" })
+        .getByRole("button");
+      await expect(dots).toHaveCount(total - capacity + 1);
+      await expect(dots.first()).toHaveAttribute("aria-pressed", "false");
+      await dots.last().click();
+      await expect(cards.last()).toBeInViewport();
+      await expect(dots.last()).toHaveAttribute("aria-pressed", "true");
+      await dots.first().click();
+      await expect(cards.first()).toBeInViewport();
     }
     const photo = page.locator("article img").first();
     await expect
@@ -35,6 +45,7 @@ for (const width of [390, 768, 1280]) {
     await expect(photo).toHaveAttribute("loading", "lazy");
     await expect(photo.locator("..")).toHaveAttribute("aria-busy", "false");
     await expect(photo).toHaveCSS("object-fit", "contain");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.getByLabel("Banner 2").click();
     await expect(page.getByText("Preços especiais")).toBeVisible();
     expect(
@@ -454,6 +465,10 @@ test("backup protegido, prévia e restauração de catálogo", async ({ page }) 
   await page.getByRole("link", { name: "Backup", exact: true }).click();
   await expect(page.getByText("Baixar backup")).toBeVisible();
   const copy = page.locator('main a[href*="/login/backup?id="]').first();
+  await page
+    .getByLabel(/Opções da cópia de/)
+    .first()
+    .click();
   await expect(copy).toBeVisible();
   const file = page.waitForEvent("download");
   await page.getByText("Baixar backup").click();
@@ -775,9 +790,13 @@ test("Vitrine gerencia banners e links", async ({ page }) => {
   await page.locator("#password").fill(process.env.E2E_PASSWORD!);
   await page.getByText("Entrar").click();
   await page.getByRole("button", { name: "Vitrine" }).click();
+  await expect(
+    page.getByRole("link", { name: /^(Destaques|Rodapé)$/ }),
+  ).toHaveCount(0);
   await page.getByRole("link", { name: "Banners" }).click();
   await expect(page.getByText("Adicionar banner")).toHaveCount(3);
   await page.setViewportSize({ width: 390, height: 760 });
+  await expect(page.locator("main article")).toHaveCount(5);
   await page.getByText("Adicionar banner").first().click();
   await page
     .locator("input[name=file]")
@@ -792,6 +811,7 @@ test("Vitrine gerencia banners e links", async ({ page }) => {
     page.locator("main article").getByText("Oferta de teste"),
   ).toBeVisible();
   await page.goto("/");
+  await page.getByLabel("Banner 4", { exact: true }).click();
   const ad = page.getByRole("link", { name: "Oferta de teste" });
   await expect(ad).toHaveAttribute("href", "/promocoes");
   await expect
@@ -800,7 +820,11 @@ test("Vitrine gerencia banners e links", async ({ page }) => {
     )
     .toBeGreaterThan(0);
   await page.goto("/login?tab=banners");
-  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await page
+    .locator("main article")
+    .filter({ hasText: "Oferta de teste" })
+    .getByRole("button", { name: "Editar", exact: true })
+    .click();
   await page.getByLabel("Ativo", { exact: true }).uncheck();
   await page.getByText("Salvar banner").click();
   await expect(
@@ -810,7 +834,11 @@ test("Vitrine gerencia banners e links", async ({ page }) => {
   await expect(ad).toHaveCount(0);
   await page.goto("/login?tab=banners");
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Excluir", exact: true }).click();
+  await page
+    .locator("main article")
+    .filter({ hasText: "Oferta de teste" })
+    .getByRole("button", { name: "Excluir", exact: true })
+    .click();
   await expect(
     page.locator("main article").getByText("Oferta de teste"),
   ).toHaveCount(0);
@@ -820,7 +848,7 @@ test("Vitrine gerencia banners e links", async ({ page }) => {
   }
 });
 
-test("resumo com link público de entrega e expiração", async ({ page }) => {
+test("resumo com link público de entrega sem expiração", async ({ page }) => {
   test.skip(process.env.E2E_WRITE !== "1", "Base isolada");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("https://wa.me/**", (route) =>
@@ -860,7 +888,7 @@ test("resumo com link público de entrega e expiração", async ({ page }) => {
     where: { token: url.split("/").at(-1)! },
     data: { expires: new Date(0) },
   });
-  expect((await page.request.get(url)).status()).toBe(404);
+  expect((await page.request.get(url)).status()).toBe(200);
   const purchase = await db.purchase.findFirstOrThrow({
     where: { name },
     orderBy: { createdAt: "desc" },

@@ -14,7 +14,32 @@ export default function BannerSlot({
   slot: string;
   children: ReactNode;
 }) {
-  const list = slides.filter((b) => b.slot === slot);
+  const active = slides.filter((b) => b.slot === slot);
+  // Preserve the animated artwork while the preset sequence is unchanged.
+  const presets = slot === "inicio" ? [0, 1, 2] : [slot === "meio" ? 3 : 4];
+  const native =
+    active.length === presets.length &&
+    active.every((b, n) => {
+      const id = presets[n];
+      return (
+        b.original &&
+        b.id === "original" + id &&
+        b.seconds === 5 &&
+        b.href ===
+          ["/produtos", "/promocoes", "/infantil", "/promocoes", "/promocoes"][
+            id
+          ] &&
+        b.title ===
+          [
+            "Conforto, estilo e alegria em cada passo! Ver produtos",
+            "Ver promoções",
+            "Ver coleção infantil",
+            "Confira nossas promoções especiais",
+            "Descubra as ofertas da loja",
+          ][id]
+      );
+    });
+  const list = native ? [] : active;
   const [index, set] = useState(0);
   const [paused, pause] = useState(true);
   const video = useRef<HTMLVideoElement>(null);
@@ -60,6 +85,7 @@ export default function BannerSlot({
     <section
       className={(slot === "inicio" ? "hero " : "promo ") + css.slot}
       data-slot={slot}
+      data-original={item.original || undefined}
       aria-label={slot === "inicio" ? "Destaques" : "Ofertas"}
     >
       {item.href ? (

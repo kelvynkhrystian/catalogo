@@ -122,3 +122,5 @@ label {
     transition: scale 0.1s;
   }
 }
+
+body :is(button, a.cta, a[download], [role="button"], .counter, .end):not(.dots *, [aria-pressed][aria-label^="Banner "]) { border-radius: 9px !important; }

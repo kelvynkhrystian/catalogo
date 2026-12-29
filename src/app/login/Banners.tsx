@@ -274,6 +274,7 @@ export default function Banners({
                     <div>
                       <strong>{r.title}</strong>
                       <small>
+                        {r.original && "Original · "}
                         {r.enabled ? "Ativo" : "Desativado"} · {r.seconds}s{" "}
                         {r.starts &&
                           " · De " + date(r.starts).replace("T", " ")}{" "}

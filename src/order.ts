@@ -24,7 +24,7 @@ export async function order(input: unknown, visit?: string) {
       rows,
       total,
     };
-    const include = { publicLink: { select: { token: true, expires: true } } };
+    const include = { publicLink: { select: { token: true } } };
     const saved = await db.$transaction(async (tx) => {
       const existing = await tx.purchase.findUnique({ where: { id }, include });
       if (existing) return existing;
@@ -34,7 +34,6 @@ export async function order(input: unknown, visit?: string) {
           publicLink: {
             create: {
               token: randomBytes(16).toString("hex"),
-              expires: new Date(Date.now() + 7 * 86400000),
               pictures: rows.map((row) => {
                 const p = products.find((p) => p.slug === row.slug)!;
                 return p.image || "/pares/" + photos[p.photo];
@@ -70,10 +69,7 @@ export async function order(input: unknown, visit?: string) {
     log("pedido.registrado");
     return {
       whatsapp,
-      path:
-        saved.publicLink && saved.publicLink.expires > new Date()
-          ? "/pedido/" + saved.publicLink.token
-          : null,
+      path: saved.publicLink ? "/pedido/" + saved.publicLink.token : null,
     };
   } catch {
     log("pedido.falha");

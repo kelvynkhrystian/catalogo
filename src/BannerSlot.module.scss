@@ -23,3 +23,13 @@
     }
   }
 }
+
+.slot[data-slot][data-original] {
+  aspect-ratio: 388 / 118;
+  &[data-slot="inicio"] {
+    aspect-ratio: 772 / 364;
+  }
+  img {
+    object-fit: contain;
+  }
+}

@@ -142,6 +142,7 @@ model GoogleAnalytics {
 }
 
 model Banner {
+  original Boolean @default(false)
   id String @id @default(cuid())
   slot String
   title String
@@ -159,7 +160,7 @@ model OrderLink {
   token String @id @db.Char(32)
   orderId String @unique
   order Purchase @relation(fields:[orderId],references:[id],onDelete:Cascade)
-  expires DateTime
+  expires DateTime?
   pictures Json
   @@index([expires])
 }
