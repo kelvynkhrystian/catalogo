@@ -76,14 +76,12 @@ export default function BagItem({
   }
   return (
     <article className={styles.item}>
+      {p && <Photo p={p} />}
       <div className={styles.details}>
-        {p && <Photo p={p} />}
-        <div>
-          <h3>{p?.model ?? "Produto indisponível"}</h3>
-          <small>Código: {item.slug.toUpperCase()}</small>
-          {p?.color && <small>Cor: {p.color}</small>}
-          <small>Tamanho: {item.size}</small>
-        </div>
+        <h3>{p?.model ?? "Produto indisponível"}</h3>
+        <small>Código: {item.slug.toUpperCase()}</small>
+        {p?.color && <small>Cor: {p.color}</small>}
+        <small>Tamanho: {item.size}</small>
       </div>
       <details
         ref={menu}

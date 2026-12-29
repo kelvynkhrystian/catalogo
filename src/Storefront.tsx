@@ -299,10 +299,12 @@ function Buy({
   p,
   size,
   choose,
+  onAdded,
 }: {
   p: P;
   size?: string;
   choose?: () => void;
+  onAdded?: () => void;
 }) {
   const { items, change } = useBag();
   function buy() {
@@ -310,6 +312,7 @@ function Buy({
     if (!remaining(p, size, items))
       return toast.error("Limite disponível para este tamanho atingido.");
     change({ slug: p.slug, size, price: p.price, qty: 1 }, 1);
+    onAdded?.();
     signal({ added: true });
     toast.success("Adicionado à sacola");
   }
@@ -335,17 +338,13 @@ function Choices({ p, close }: { p: P; close?: () => void }) {
           ))}
       </div>
       {size ? (
-        <Buy p={p} size={size} />
+        <Buy p={p} size={size} onAdded={close} />
       ) : (
         <button disabled className="cta">
           {p.stock === 0 ? "Esgotado" : "Selecione o tamanho"}
         </button>
       )}
-      {close ? (
-        <button className="plain" onClick={close}>
-          Continuar comprando
-        </button>
-      ) : (
+      {!close && (
         <Link className="plain" href="/sacola">
           Ver sacola
         </Link>

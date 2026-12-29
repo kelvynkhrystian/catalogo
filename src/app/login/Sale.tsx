@@ -4,6 +4,7 @@ import {
   Minus,
   Plus,
   Trash2,
+  EllipsisVertical,
   Package,
   UserRound,
   ShoppingBag,
@@ -375,23 +376,37 @@ export default function Sale({ products }: { products: Product[] }) {
                     loading="lazy"
                   />
                 )}
-                <div className={css.info}>
+                <div className={css.details}>
                   <strong>{product?.model ?? r.slug}</strong>
                   <small>Cód. {r.slug.toUpperCase()}</small>
                   {product?.color && <small>Cor • {product.color}</small>}
                   <small>Tam. {r.size}</small>
                 </div>
-                <button
-                  type="button"
-                  className={css.remove}
-                  disabled={busy}
-                  aria-label={"Remover " + label}
-                  onClick={() =>
-                    setItems((lines) => lines.filter((line) => line !== r))
-                  }
+                <details
+                  className={css.menu}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget))
+                      e.currentTarget.open = false;
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") e.currentTarget.open = false;
+                  }}
                 >
-                  <Trash2 size={19} />
-                </button>
+                  <summary aria-label={"Opções de " + label}>
+                    <EllipsisVertical size={21} />
+                  </summary>
+                  <button
+                    type="button"
+                    className={css.remove}
+                    disabled={busy}
+                    aria-label={"Remover " + label}
+                    onClick={() =>
+                      setItems((lines) => lines.filter((line) => line !== r))
+                    }
+                  >
+                    <Trash2 size={17} /> Remover
+                  </button>
+                </details>
                 <div className={css.bottom}>
                   <div className={css.counter}>
                     <button
