@@ -4,3 +4,4 @@ Até 20 pares por cor e numeração e 40 linhas por pedido. O preço anterior s�
 
 [[00 - Dashboard]]
 Pedidos simulados não afetam estoque nem receita. Vendas diretas entram concluídas. Ao concluir, o sistema desconta saldos cadastrados por código, bloqueia saldo insuficiente e registra produtos sem saldo cadastrado. Sair de Concluído/Entregue restitui as quantidades descontadas. O backup de catálogo não transfere pedidos nem despesas.
+O financeiro usa o horário de Boa Vista. Hoje, semana iniciada na segunda, mês e ano consideram vendas pela data de conclusão e despesas pela data de lançamento. A prévia de gráficos é fictícia e não grava lançamentos.

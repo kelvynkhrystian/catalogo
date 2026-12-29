@@ -1,46 +1,38 @@
 import { db } from "../../db";
-import { money } from "../../shop";
 import { expense } from "./actions";
+import { range } from "../../finance";
+import Report from "./Report";
 import css from "./admin.module.scss";
 export default async function Finance() {
-  const where = { simulated: false, status: "Concluído" };
-  const [sales, costs, orders, expenses] = await Promise.all([
-    db.purchase.aggregate({ where, _sum: { total: true } }),
-    db.expense.aggregate({ _sum: { amount: true } }),
-    db.purchase.findMany({ where, orderBy: { completedAt: "desc" }, take: 20 }),
-    db.expense.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
+  const now = new Date().getTime();
+  const gte = new Date(
+    Math.min(range("ano", now).start, range("semana", now).start),
+  );
+  const [orders, expenses] = await Promise.all([
+    db.purchase.findMany({
+      where: { simulated: false, status: "Concluído", completedAt: { gte } },
+      select: { completedAt: true, id: true, total: true },
+    }),
+    db.expense.findMany({
+      where: { createdAt: { gte } },
+      select: { createdAt: true, description: true, amount: true },
+    }),
   ]);
-  const income = sales._sum.total ?? 0,
-    out = costs._sum.amount ?? 0;
-  const recent = [
+  const entries = [
     ...orders.map((o) => ({
-      date: o.completedAt ?? o.createdAt,
+      date: +o.completedAt!,
       label: "Venda #" + o.id.slice(0, 8).toUpperCase(),
       value: o.total,
     })),
     ...expenses.map((e) => ({
-      date: e.createdAt,
+      date: +e.createdAt,
       label: e.description,
       value: -e.amount,
     })),
-  ]
-    .sort((a, b) => +b.date - +a.date)
-    .slice(0, 20);
+  ];
   return (
     <div className={css.config}>
-      <section>
-        <h2>Resumo acumulado</h2>
-        <div className={css.row}>
-          Vendas concluídas<b>{money(income)}</b>
-        </div>
-        <div className={css.row}>
-          Despesas<b>{money(out)}</b>
-        </div>
-        <div className={css.row}>
-          Saldo das vendas menos despesas<b>{money(income - out)}</b>
-        </div>
-        <p>Não inclui pedidos simulados, pendentes ou cancelados.</p>
-      </section>
+      <Report entries={entries} now={now} />
       <section>
         <h2>Registrar despesa</h2>
         <form action={expense}>
@@ -59,27 +51,6 @@ export default async function Finance() {
           </label>
           <button>Salvar despesa</button>
         </form>
-      </section>
-      <section>
-        <h2>Últimos lançamentos</h2>
-        {recent.length ? (
-          recent.map((r, i) => (
-            <div className={css.row} key={i}>
-              <div>
-                {r.label}
-                <br />
-                <small>
-                  {r.date.toLocaleDateString("pt-BR", {
-                    timeZone: "America/Boa_Vista",
-                  })}
-                </small>
-              </div>
-              <b>{money(r.value)}</b>
-            </div>
-          ))
-        ) : (
-          <p>Sem lançamentos reais.</p>
-        )}
       </section>
     </div>
   );
