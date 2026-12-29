@@ -2,10 +2,10 @@
 import type { Product, Store } from "@prisma/client";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ShoppingBag,
-  Heart,
   ArrowRight,
   Truck,
   CreditCard,
@@ -46,28 +46,30 @@ function Logo({ src }: { src: string | null }) {
     />
   );
 }
+const photos = [
+  "top-vermelho.jpg",
+  "top-amarelo.png",
+  "slim-turquesa.jpg",
+  "slim-dourada.jpg",
+  "top-preto.jpg",
+  "slim-lilas.png",
+  "kids-dino.png",
+  "kids-morango.jpg",
+  "kids-tubarao.png",
+  "top-marinho.png",
+  "slim-rosa.jpg",
+];
 export function Photo({ p }: { p: Pick<P, "image" | "photo" | "color"> }) {
-  const i = p.photo;
   return (
-    <span
-      role="img"
-      aria-label={p.color}
-      className="photo"
-      style={
-        p.image
-          ? { backgroundImage: "url(" + p.image + ")" }
-          : i === 9
-            ? sprite(99, 963, 222, 229)
-            : i === 10
-              ? sprite(478, 963, 220, 229)
-              : {
-                  backgroundImage: "url(/cores.png)",
-                  backgroundSize: "300% 300%",
-                  backgroundPosition:
-                    (i % 3) * 50 + "% " + Math.floor(i / 3) * 50 + "%",
-                }
-      }
-    />
+    <span className="photo">
+      <Image
+        src={p.image || "/pares/" + photos[p.photo]}
+        alt={p.color}
+        fill
+        sizes="(max-width: 649px) 42vw, 300px"
+        style={{ objectFit: "contain" }}
+      />
+    </span>
   );
 }
 function Hero() {
@@ -213,20 +215,6 @@ function Price({ p }: { p: P }) {
     </div>
   );
 }
-function Like({ p }: { p: P }) {
-  const { likes, toggle } = useBag();
-  const liked = likes.includes(p.slug);
-  return (
-    <button
-      className="heart"
-      aria-label={"Favoritar " + p.model + " " + p.color}
-      aria-pressed={liked}
-      onClick={() => toggle(p.slug)}
-    >
-      <Heart fill={liked ? "currentColor" : "none"} />
-    </button>
-  );
-}
 export function Buy({
   p,
   size,
@@ -334,7 +322,13 @@ function Modal({ p, close }: { p: P; close: () => void }) {
     </dialog>
   );
 }
-function Grid({ items }: { items: P[] }) {
+function Grid({
+  items,
+  highlights = false,
+}: {
+  items: P[];
+  highlights?: boolean;
+}) {
   const router = useRouter();
   const bag = useBag((s) => s.items);
   const matchesFor = (p: P) => bag.filter((i) => i.slug === p.slug).length;
@@ -348,10 +342,9 @@ function Grid({ items }: { items: P[] }) {
     );
   return (
     <>
-      <div className="grid">
+      <div className={highlights ? "grid highlights" : "grid"}>
         {items.slice(0, count).map((p) => (
           <article key={p.slug}>
-            <Like p={p} />
             <Link className="info" href={"/produto/" + p.slug}>
               <Photo p={p} />
               <h3>
@@ -384,7 +377,6 @@ function Detail({ p, items }: { p: P; items: P[] }) {
     <section className="detail">
       <div className="mainPhoto">
         <Photo p={p} />
-        <Like p={p} />
       </div>
       <div>
         <small>Código {p.slug.toUpperCase()}</small>
@@ -415,11 +407,8 @@ function Detail({ p, items }: { p: P; items: P[] }) {
 }
 function Listing({ items, route }: { items: P[]; route: string }) {
   const [q, setQ] = useState(""),
-    [filter, setFilter] = useState(
-      route === "produtos" || route === "favoritos" ? "" : route,
-    ),
+    [filter, setFilter] = useState(route === "produtos" ? "" : route),
     [sort, setSort] = useState("");
-  const likes = useBag((s) => s.likes);
   const clean = (s: string) =>
     s
       .normalize("NFD")
@@ -427,7 +416,6 @@ function Listing({ items, route }: { items: P[]; route: string }) {
       .toLowerCase();
   const list = items.filter(
     (p) =>
-      (route !== "favoritos" || likes.includes(p.slug)) &&
       (!filter ||
         (filter === "promocoes" ? discount(p) > 0 : p.category === filter)) &&
       clean([p.model, p.color, p.slug].join(" ")).includes(clean(q)),
@@ -439,10 +427,7 @@ function Listing({ items, route }: { items: P[]; route: string }) {
   return (
     <>
       <h1>
-        {route === "favoritos"
-          ? "Favoritos"
-          : categories[filter as keyof typeof categories] ||
-            "Todos os produtos"}
+        {categories[filter as keyof typeof categories] || "Todos os produtos"}
       </h1>
       <div className="filters">
         <label>
@@ -544,14 +529,11 @@ export default function Shop({
           </Link>
         </div>
       </header>
-      <main>
+      <main className={!route ? styles.home : undefined}>
         {route && (
           <nav>
             <Link href="/">
               <ArrowLeft size={18} /> Início
-            </Link>
-            <Link href="/favoritos">
-              <Heart size={17} /> Favoritos
             </Link>
           </nav>
         )}
@@ -577,7 +559,7 @@ export default function Shop({
               </section>
             </div>
             <Heading name="Mais Vendidos" to="/produtos" />
-            <Grid items={items.filter((i) => i.featured)} />
+            <Grid items={items.filter((i) => i.featured)} highlights />
             {promo}
             <Heading name="Todos os produtos" to="/produtos" />
             <Grid items={items} />
@@ -605,7 +587,7 @@ export default function Shop({
           </Link>
           <Link href="/produtos">Produtos</Link>
           <Link href="/categorias">Categorias</Link>
-          <Link href="/favoritos">Favoritos</Link>
+
           <Link href="/sacola">Sacola</Link>
           <a href={"https://wa.me/" + settings.whatsapp}>WhatsApp</a>
         </div>

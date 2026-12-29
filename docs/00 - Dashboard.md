@@ -2,7 +2,7 @@
 
 **Ari das Havaianas** • [Vitrine local](http://127.0.0.1:3002/) • [Admin](http://127.0.0.1:3002/admin)
 
-- [x] Catálogo responsivo, favoritos e sacola
+- [x] Catálogo responsivo, filtros e sacola
 - [x] Registro do pedido, imagem e conversa no WhatsApp
 - [x] Administração, contato e aparência
 - [ ] Resolver permissões do XAMPP antes de reiniciar com a conta exclusiva
@@ -24,3 +24,5 @@
 - [[14 - Changelog]]
 - [[15 - Pendências]]
 - [[16 - Decisões Técnicas]]
+
+- [[17 - Fotos]]

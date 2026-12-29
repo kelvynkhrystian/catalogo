@@ -24,7 +24,7 @@ export default async function Page({
           "",
           "categorias",
           "produtos",
-          "favoritos",
+
           "sacola",
           ...Object.keys(categories),
         ].includes(route)

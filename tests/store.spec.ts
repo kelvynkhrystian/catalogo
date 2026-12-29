@@ -9,6 +9,17 @@ for (const width of [390, 768, 1280]) {
     await expect(
       page.getByRole("heading", { name: "Categorias" }),
     ).toBeVisible();
+    await expect(page.locator(".highlights article:visible")).toHaveCount(
+      width < 900 ? 2 : 4,
+    );
+    await expect(
+      page.locator('[href="/favoritos"], [aria-label^="Favoritar"]'),
+    ).toHaveCount(0);
+    const photo = page.locator("article img").first();
+    await expect
+      .poll(() => photo.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(photo).toHaveCSS("object-fit", "contain");
     await page.getByLabel("Banner 2").click();
     await expect(page.getByText("Preços especiais")).toBeVisible();
     expect(
@@ -18,16 +29,16 @@ for (const width of [390, 768, 1280]) {
     await expect(page.locator("article")).toHaveCount(15);
   });
 }
-test("filtros, cores e favoritos", async ({ page }) => {
+test("filtros e cores sem favoritos", async ({ page }) => {
   await page.goto("/produtos");
   await page.getByLabel("Buscar").fill("lilas");
   await expect(page.locator("article")).toHaveCount(1);
   await page.locator("article .info").click();
   await page.getByTitle("Rosa").click();
   await expect(page.locator("h1")).toContainText("Rosa");
-  await page.getByLabel(/Favoritar/).click();
-  await page.locator("nav").getByText("Favoritos").click();
-  await expect(page.locator("article")).toHaveCount(1);
+  await expect(
+    page.locator('[href="/favoritos"], [aria-label^="Favoritar"]'),
+  ).toHaveCount(0);
 });
 test("sacola, revisão, pedido, link e download", async ({ page }) => {
   test.skip(
