@@ -274,6 +274,13 @@ export async function product(f: FormData) {
       slug: z.string().regex(/^[a-z0-9-]{2,70}$/),
       model: z.string().trim().min(2).max(80),
       color: z.string().trim().min(2).max(60),
+      stock: z.union([
+        z.literal("").transform(() => null),
+        z
+          .string()
+          .regex(/^\d{1,7}$/)
+          .transform(Number),
+      ]),
       price: cents,
       original: z.union([z.literal("").transform(() => null), cents]),
       category: z.enum(["feminino", "masculino", "infantil"]),
@@ -358,6 +365,7 @@ const labels: Record<string, string> = {
   model: "Modelo",
   color: "Cor",
   category: "Categoria",
+  stock: "Estoque",
   price: "Preço",
   original: "Preço anterior",
   sizes: "Tamanhos",
@@ -402,7 +410,9 @@ function changes(
               ? "Sim"
               : "Não"
             : typeof value === "number"
-              ? money(value)
+              ? k === "stock"
+                ? String(value)
+                : money(value)
               : String(value);
       return label + ": " + format(before[k]) + " → " + format(after[k]);
     })

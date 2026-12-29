@@ -108,7 +108,7 @@ test("painel privado e aparência", async ({ page }) => {
     .fill(process.env.E2E_PASSWORD!);
   await page.getByText("Entrar").click();
   await expect(
-    page.getByRole("heading", { name: "Painel geral" }),
+    page.getByRole("heading", { name: "Painel geral", level: 1 }),
   ).toBeVisible();
   if (process.env.E2E_WRITE === "1") {
     await expect(
@@ -153,7 +153,9 @@ test("painel privado e aparência", async ({ page }) => {
   await page.getByRole("button", { name: "Estoque" }).click();
   await expect(page.getByRole("button", { name: /Cupons/ })).toBeDisabled();
   await page.getByRole("link", { name: "Produtos", exact: true }).click();
-  await expect(page.getByText("+ Novo produto")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Novo produto" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page.getByLabel("Senha", { exact: true })).toBeVisible();
 });
@@ -173,13 +175,14 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     await page.getByRole("button", { name: "Estoque" }).click();
     await expect(page.getByRole("button", { name: /Cupons/ })).toBeDisabled();
     await page.getByRole("link", { name: "Produtos", exact: true }).click();
-    await page.getByText("+ Novo produto").click();
-    const editor = page.locator("details").first();
+    await page.getByRole("button", { name: "Novo produto" }).click();
+    const editor = page.getByRole("dialog");
     for (const [k, v] of Object.entries({
       slug: code,
       model: "Teste de foto",
       color: "Azul",
       price: "38,90",
+      stock: "12",
       sizes: "39/40",
       description: "Produto temporário",
     }))
@@ -195,14 +198,26 @@ test("upload e publicação de produto temporário", async ({ page }) => {
     await page.goto("/produto/" + code);
     await expect(page.locator("h1")).toContainText("Teste de foto");
     await page.goto("/login?tab=produtos");
-    const product = page
-      .locator("details")
-      .filter({ hasText: "Teste de foto" })
-      .first();
-    await product.locator("summary").first().click();
-    await product.getByText("Excluir produto", { exact: true }).click();
+    await page.getByRole("searchbox").fill(code);
+    await expect(page.getByRole("article")).toHaveCount(1);
+    const card = page.getByRole("article");
+    await expect(card).toContainText("12 pares");
+    await card.getByRole("button").click();
+    await page.getByRole("button", { name: "Editar", exact: true }).click();
+    await page.locator('[name="stock"]').fill("8");
+    await page.getByRole("button", { name: "Salvar produto" }).click();
+    await expect(page.getByText("Alterações salvas.")).toBeVisible();
+    await page.getByRole("searchbox").fill(code);
+    await expect(card).toContainText("8 pares");
+    await card.getByRole("button").click();
+    await page.getByRole("button", { name: "Apagar", exact: true }).click();
+    const product = page.getByRole("dialog");
     await product.locator('[name="confirmation"]').fill(code);
     await product.getByRole("button", { name: "Confirmar exclusão" }).click();
+    await expect(product).toBeHidden();
+    await expect(
+      page.getByRole("article").filter({hasText:code.toUpperCase()}),
+    ).toHaveCount(0);
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
     expect(
       await db.activity.count({

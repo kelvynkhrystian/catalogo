@@ -8,3 +8,4 @@ O painel abre no Dashboard com indicadores da loja e pedidos recentes. Abaixo de
 No celular o menu ocupa a tela toda. Painel geral abre o resumo. Estoque agrupa Geral, Produtos e Categorias com filtros. Cupons permanece desativado.
 Configurações reúne Geral, Credenciais e Info. O sino exibe cinco eventos recentes e abre o histórico paginado. O painel estima navegadores ativos por processo nos últimos dois minutos, sem histórico de visitas.
 O rodapé em coluna usa a marca oval padrão ou uma imagem personalizada. Dados da loja aceita descrição, CNPJ e perfil do Instagram opcional.
+Produtos permite buscar, filtrar e editar estoque manual por código. Sem contagem registrada o campo é nulo. Os pedidos não alteram o saldo automaticamente.

@@ -4,140 +4,23 @@ import Activity from "./Activity";
 import Login from "./Login";
 import Link from "next/link";
 import { db, store } from "../../db";
-import {
-  authorized,
-  deleteProduct,
-  settings,
-  product,
-  status,
-} from "./actions";
+import { authorized, settings, status } from "./actions";
 import styles from "./admin.module.scss";
 import { categories, money } from "../../shop";
-import type { Product } from "@prisma/client";
+import Products from "./Products";
 import Panel from "./Panel";
 import Dashboard from "./Dashboard";
 import Credits from "../../Credits";
-function Editor({ p }: { p?: Product }) {
-  return (
-    <details>
-      <summary>
-        {p
-          ? p.model +
-            " • " +
-            p.color +
-            " | " +
-            money(p.price) +
-            (p.active ? "" : " • Oculto")
-          : "+ Novo produto"}
-      </summary>
-      <form action={product}>
-        {!p && <input type="hidden" name="new" value="1" />}
-        <label>
-          Código
-          <input
-            required
-            name="slug"
-            placeholder="top-azul"
-            readOnly={!!p}
-            defaultValue={p?.slug}
-          />
-        </label>
-        <label>
-          Modelo
-          <input required name="model" defaultValue={p?.model} />
-        </label>
-        <label>
-          Cor
-          <input required name="color" defaultValue={p?.color} />
-        </label>
-        <label>
-          Categoria
-          <select name="category" defaultValue={p?.category}>
-            <option value="feminino">Feminino</option>
-            <option value="masculino">Masculino</option>
-            <option value="infantil">Infantil</option>
-          </select>
-        </label>
-        <label>
-          Preço de venda (R$)
-          <input
-            required
-            name="price"
-            defaultValue={p && (p.price / 100).toFixed(2)}
-          />
-        </label>
-        <label>
-          Preço anterior (R$), se em promoção
-          <input
-            name="original"
-            defaultValue={p?.original ? (p.original / 100).toFixed(2) : ""}
-          />
-        </label>
-        <label>
-          Tamanhos disponíveis
-          <input
-            name="sizes"
-            required
-            placeholder="35/36,37/38"
-            defaultValue={p?.sizes}
-          />
-        </label>
-        <label>
-          Foto • até 2 MB
-          <input
-            name="image"
-            required={!p}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-          />
-        </label>
-        <label>
-          Descrição
-          <textarea required name="description" defaultValue={p?.description} />
-        </label>
-        <div>
-          <p>
-            <input
-              id={"active" + p?.slug}
-              type="checkbox"
-              name="active"
-              defaultChecked={p?.active ?? true}
-            />
-            <label htmlFor={"active" + p?.slug}>Visível</label>
-          </p>
-          <p>
-            <input
-              id={"best" + p?.slug}
-              type="checkbox"
-              name="featured"
-              defaultChecked={p?.featured}
-            />
-            <label htmlFor={"best" + p?.slug}>Mais vendidos</label>
-          </p>
-        </div>
-        <button>Salvar produto</button>
-      </form>
-      {p && (
-        <details>
-          <summary>Excluir produto</summary>
-          <form action={deleteProduct}>
-            <input type="hidden" name="slug" value={p.slug} />
-            <label>
-              Para excluir definitivamente, digite {p.slug}
-              <input
-                required
-                name="confirmation"
-                pattern={p.slug}
-                autoComplete="off"
-              />
-            </label>
-            <button>Confirmar exclusão</button>
-          </form>
-        </details>
-      )}
-    </details>
-  );
-}
+const titles = {
+  dashboard: "Painel geral",
+  pedidos: "Pedidos",
+  geral: "Estoque geral",
+  categorias: "Categorias",
+  configuracoes: "Configurações",
+  credenciais: "Credenciais",
+  info: "Info",
+  notificacoes: "Notificações",
+};
 export default async function Admin({
   searchParams,
 }: {
@@ -209,6 +92,11 @@ export default async function Admin({
     <div className={styles.shell}>
       <Panel key={tab} tab={tab} logo={s.logo} />
       <main className={styles.admin}>
+        {tab !== "produtos" && (
+          <h2 className={styles.pageTitle}>
+            {titles[tab as keyof typeof titles]}
+          </h2>
+        )}
         {ok && <p role="status">Alterações salvas.</p>}
         {erro === "acesso" ? (
           <p role="alert">
@@ -367,23 +255,13 @@ export default async function Admin({
             ))}
           </section>
         ) : tab === "produtos" ? (
-          <section>
-            {filter && <h2>{filter[1]}</h2>}
-            {filter && <Link href="/login?tab=produtos">Ver todos</Link>}
-            <Editor />
-            {(
-              await db.product.findMany({
-                where: filter
-                  ? filter[0] === "promocoes"
-                    ? { original: { gt: db.product.fields.price } }
-                    : { category: filter[0] }
-                  : {},
-                orderBy: { rank: "asc" },
-              })
-            ).map((p) => (
-              <Editor key={p.slug} p={p} />
-            ))}
-          </section>
+          <Products
+            key={JSON.stringify([categoria, ok, erro])}
+            items={await db.product.findMany({
+              orderBy: [{ rank: "asc" }, { slug: "asc" }],
+            })}
+            category={filter?.[0] ?? ""}
+          />
         ) : (
           <section>
             {!orders.length && <p>Nenhum pedido recebido.</p>}

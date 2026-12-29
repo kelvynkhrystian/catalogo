@@ -29,6 +29,7 @@ model Asset {
 }
 
 model Product {
+  stock Int?
   slug        String  @id
   model       String
   color       String

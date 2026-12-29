@@ -25,19 +25,7 @@ import styles from "./shop.module.scss";
 import Checkout from "./Checkout";
 type P = Product;
 import { Logo, sprite } from "./Logo";
-const photos = [
-  "top-vermelho.jpg",
-  "top-amarelo.png",
-  "slim-turquesa.jpg",
-  "slim-dourada.jpg",
-  "top-preto.jpg",
-  "slim-lilas.png",
-  "kids-dino.png",
-  "kids-morango.jpg",
-  "kids-tubarao.png",
-  "top-marinho.png",
-  "slim-rosa.jpg",
-];
+import { photos } from "./productPhoto";
 export function Photo({ p }: { p: Pick<P, "image" | "photo" | "color"> }) {
   const src = p.image || "/pares/" + photos[p.photo];
   return <ProductPhoto key={src} src={src} alt={p.color} />;
